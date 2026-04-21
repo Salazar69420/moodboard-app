@@ -1,7 +1,8 @@
 import type { GodModeNode, PreferenceProfile } from '../types';
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../types';
-import { getBlob } from './db-operations';
 import { buildPreferenceBlock } from './preference-manager';
+import { blobToBase64 } from './image';
+import { callOpenRouter } from './openrouter';
 
 // ─── I2V JSON Structure ──────────────────────────────────────────────────────
 
@@ -57,26 +58,6 @@ RULES:
 
 ${EDIT_JSON_SPEC}`;
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-async function imageToBase64(blobId: string): Promise<string | null> {
-  try {
-    const blob = await getBlob(blobId);
-    if (!blob) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 export interface ReverseEngineerResult {
   notes: Record<string, string>;
   model: string;
@@ -94,7 +75,7 @@ export async function reverseEngineerI2V(
   existingNotes?: Record<string, string>,
   preferenceProfile?: PreferenceProfile,
 ): Promise<ReverseEngineerResult> {
-  const imageBase64 = await imageToBase64(blobId);
+  const imageBase64 = await blobToBase64(blobId);
   if (!imageBase64) throw new Error('Could not load image data');
 
   const filledNotes = existingNotes
@@ -174,33 +155,14 @@ ${I2V_JSON_SPEC}`;
     },
   ];
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 2048 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
+  const data = await callOpenRouter(apiKey, { model, messages, temperature: 0.25, max_tokens: 2048 });
   let content = data.choices?.[0]?.message?.content?.trim() || '';
   content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
 
   try {
     const notes = JSON.parse(content);
-    // Ensure all expected keys exist
     for (const cat of SHOT_CATEGORIES) {
-      if (!(cat.id in notes) || !notes[cat.id]) {
-        notes[cat.id] = '';
-      }
+      if (!(cat.id in notes) || !notes[cat.id]) notes[cat.id] = '';
     }
     return { notes, model, timestamp: Date.now() };
   } catch {
@@ -219,7 +181,7 @@ export async function reverseEngineerEdit(
   existingNotes?: Record<string, string>,
   preferenceProfile?: PreferenceProfile,
 ): Promise<ReverseEngineerResult> {
-  const imageBase64 = await imageToBase64(blobId);
+  const imageBase64 = await blobToBase64(blobId);
   if (!imageBase64) throw new Error('Could not load image data');
 
   const filledNotes = existingNotes
@@ -299,32 +261,14 @@ ${EDIT_JSON_SPEC}`;
     },
   ];
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 2048 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
+  const data = await callOpenRouter(apiKey, { model, messages, temperature: 0.25, max_tokens: 2048 });
   let content = data.choices?.[0]?.message?.content?.trim() || '';
   content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
 
   try {
     const notes = JSON.parse(content);
     for (const cat of EDIT_CATEGORIES) {
-      if (!(cat.id in notes) || !notes[cat.id]) {
-        notes[cat.id] = '';
-      }
+      if (!(cat.id in notes) || !notes[cat.id]) notes[cat.id] = '';
     }
     return { notes, model, timestamp: Date.now() };
   } catch {

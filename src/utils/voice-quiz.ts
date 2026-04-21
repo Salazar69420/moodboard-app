@@ -1,4 +1,5 @@
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../types';
+import { callOpenRouter } from './openrouter';
 
 // ─── Category field definitions ──────────────────────────────────────────────
 
@@ -199,46 +200,30 @@ export async function analyzeImageForContext(
   base64: string,
   mimeType: string,
 ): Promise<string> {
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${openRouterKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({
-      model: 'google/gemini-2.0-flash-lite-001',
-      messages: [
-        {
-          role: 'system',
-          content: `You are a creative assistant analyzing a reference image for a film director's shot planner.
+  const data = await callOpenRouter(openRouterKey, {
+    model: 'google/gemini-2.0-flash-lite-001',
+    messages: [
+      {
+        role: 'system',
+        content: `You are a creative assistant analyzing a reference image for a film director's shot planner.
 Describe what you see in 3-4 concise sentences. Focus on what matters for recreating this shot:
 - Subject (who/what, position, expression, wardrobe)
 - Composition (framing, angle, depth)
 - Lighting (direction, quality, color)
 - Mood (atmosphere, palette, energy)
 Use specific visual language. This description helps ask the director smart questions about their vision.`,
-        },
-        {
-          role: 'user',
-          content: [
-            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
-            { type: 'text', text: 'Analyze this image for shot planning.' },
-          ],
-        },
-      ],
-      temperature: 0.3,
-      max_tokens: 300,
-    }),
+      },
+      {
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
+          { type: 'text', text: 'Analyze this image for shot planning.' },
+        ],
+      },
+    ],
+    temperature: 0.3,
+    max_tokens: 300,
   });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Image analysis failed (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
   return data.choices?.[0]?.message?.content?.trim() || '';
 }
 
@@ -283,31 +268,15 @@ ALREADY ADDRESSED THIS SESSION — DO NOT ASK ABOUT THESE: ${params.addressedFie
 
 ${conversationFormatted ? `CONVERSATION SO FAR:\n${conversationFormatted}` : ''}`;
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${openRouterKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({
-      model: 'google/gemini-2.0-flash-lite-001',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: 'Ask the next question.' },
-      ],
-      temperature: 0.3,
-      max_tokens: 150,
-    }),
+  const data = await callOpenRouter(openRouterKey, {
+    model: 'google/gemini-2.0-flash-lite-001',
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: 'Ask the next question.' },
+    ],
+    temperature: 0.3,
+    max_tokens: 150,
   });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Question generation failed (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
   return data.choices?.[0]?.message?.content?.trim() || '';
 }
 
@@ -321,15 +290,9 @@ export async function extractResolvedFields(
     .map(m => `${m.role === 'ai' ? 'AI' : 'DIRECTOR'}: ${m.text}`)
     .join('\n');
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${openRouterKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({
+  let data: { choices: Array<{ message: { content: string } }> };
+  try {
+    data = await callOpenRouter(openRouterKey, {
       model: 'google/gemini-2.0-flash-lite-001',
       messages: [
         {
@@ -359,12 +322,10 @@ Return ONLY valid JSON. No markdown, no explanation.`,
       ],
       temperature: 0.1,
       max_tokens: 500,
-    }),
-  });
-
-  if (!response.ok) return [];
-
-  const data = await response.json();
+    });
+  } catch {
+    return [];
+  }
   let content = data.choices?.[0]?.message?.content?.trim() || '[]';
   content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
 
