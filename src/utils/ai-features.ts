@@ -1,6 +1,7 @@
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../types';
 import type { ShotCategoryId, EditCategoryId, GodModeNode } from '../types';
 import { getBlob } from './db-operations';
+import { callOpenRouter } from './openrouter';
 
 export async function imageToBase64(blobId: string): Promise<{ base64: string; mimeType: string } | null> {
   try {
@@ -126,23 +127,7 @@ RULES:
     },
   ];
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 512 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
+  const data = await callOpenRouter(apiKey, { model, messages, temperature: 0.25, max_tokens: 512 });
   const content = data.choices?.[0]?.message?.content?.trim() || '';
   if (!content) throw new Error('Empty response from model');
   return content;
@@ -229,23 +214,7 @@ For "coveredPrompts", include ONLY the questions you actually answered. Leave th
     },
   ];
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 3072 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
+  const data = await callOpenRouter(apiKey, { model, messages, temperature: 0.25, max_tokens: 3072 });
   let content = data.choices?.[0]?.message?.content?.trim() || '';
   content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
 
@@ -304,23 +273,7 @@ export async function generateImageName(
     },
   ];
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.8, max_tokens: 32 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
+  const data = await callOpenRouter(apiKey, { model, messages, temperature: 0.8, max_tokens: 32 });
   const name = data.choices?.[0]?.message?.content?.trim() || '';
   if (!name) throw new Error('Empty response');
   return name.replace(/^["']+|["']+$/g, '').replace(/\.$/g, '').trim();
@@ -351,30 +304,14 @@ export async function generateSessionRecap(
 - Shot names: ${metadata.imageNames.length > 0 ? metadata.imageNames.slice(0, 8).join(', ') : 'mostly unnamed'}
 - Last worked on: ${new Date(metadata.lastUpdated).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`;
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userMessage },
-      ],
-      temperature: 0.7,
-      max_tokens: 256,
-    }),
+  const data = await callOpenRouter(apiKey, {
+    model,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userMessage },
+    ],
+    temperature: 0.7,
+    max_tokens: 256,
   });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
   return data.choices?.[0]?.message?.content?.trim() || '';
 }

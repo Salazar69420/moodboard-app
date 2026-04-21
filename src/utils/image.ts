@@ -2,6 +2,21 @@ import { getBlob } from './db-operations';
 
 const urlCache = new Map<string, string>();
 
+export async function blobToBase64(blobId: string): Promise<string | null> {
+  try {
+    const blob = await getBlob(blobId);
+    if (!blob) return null;
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve((reader.result as string).split(',')[1]);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 // Version counter per blobId — incremented when blob data changes
 const blobVersions = new Map<string, number>();
 // Listeners that get called when a blob is invalidated

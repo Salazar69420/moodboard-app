@@ -1,4 +1,5 @@
 import type { EvalResult } from '../types';
+import { callOpenRouter } from './openrouter';
 
 const EVAL_SYSTEM_PROMPT = `You are a precise visual quality evaluator for AI-generated creative prompts and image analysis.
 
@@ -45,15 +46,9 @@ export async function evaluateOutput(input: EvalInput): Promise<EvalResult> {
     },
   ];
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({
+  let data: { choices: Array<{ message: { content: string } }> };
+  try {
+    data = await callOpenRouter(apiKey, {
       model,
       messages: [
         { role: 'system', content: EVAL_SYSTEM_PROMPT },
@@ -61,15 +56,10 @@ export async function evaluateOutput(input: EvalInput): Promise<EvalResult> {
       ],
       temperature: 0.1,
       max_tokens: 256,
-    }),
-  });
-
-  if (!response.ok) {
-    // If eval fails, return a neutral pass so generation still succeeds
+    });
+  } catch {
     return { status: 'pass', score: 70, critique: '', suggestion: '', timestamp: Date.now() };
   }
-
-  const data = await response.json();
   const raw = data.choices?.[0]?.message?.content?.trim() || '';
 
   try {

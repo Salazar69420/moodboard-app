@@ -1,9 +1,10 @@
 import type { EditNote, EditCategoryId, GodModeNode, EvalResult, PreferenceProfile } from '../types';
 import { EDIT_CATEGORIES } from '../types';
-import { getBlob } from './db-operations';
 import { evaluateOutput } from './eval-engine';
 import { serializeBoardContext } from './board-context';
 import { buildPreferenceBlock } from './preference-manager';
+import { blobToBase64 } from './image';
+import { callOpenRouter } from './openrouter';
 
 const SYSTEM_PROMPT = `You are a precision prompt-writing assistant for AI image generators (Flux, Midjourney, DALL-E, Stable Diffusion, etc.).
 
@@ -65,24 +66,6 @@ function buildUserMessage(notes: EditNote[], connectedImages: import('../types')
   return message;
 }
 
-async function imageToBase64(blobId: string): Promise<string | null> {
-  try {
-    const blob = await getBlob(blobId);
-    if (!blob) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 export interface EditPromptResult {
   prompt: string;
   model: string;
@@ -124,11 +107,11 @@ export async function generateEditPrompt(
     if (prefBlock) userMessage += `\n\n${prefBlock}`;
   }
 
-  const primaryImageBase64 = await imageToBase64(blobId);
+  const primaryImageBase64 = await blobToBase64(blobId);
 
   const connectedBase64s = await Promise.all(
     connectedImages.map(async (img) => {
-      const b64 = await imageToBase64(img.blobId);
+      const b64 = await blobToBase64(img.blobId);
       return b64 ? { b64, mime: img.mimeType, label: img.label } : null;
     })
   );
@@ -175,23 +158,7 @@ export async function generateEditPrompt(
     messages.push({ role: 'user', content: userMessage });
   }
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 1024 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
+  const data = await callOpenRouter(apiKey, { model, messages, temperature: 0.25, max_tokens: 1024 });
   const prompt = data.choices?.[0]?.message?.content?.trim() || '';
 
   if (!prompt) throw new Error('Empty response from model');
