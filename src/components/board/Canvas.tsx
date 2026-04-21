@@ -6,6 +6,8 @@ import { useFileDrop } from '../../hooks/useFileDrop';
 import { CanvasImage } from './CanvasImage';
 import { EmptyBoard } from './EmptyBoard';
 import { useBoardStore } from '../../stores/useBoardStore';
+import { VideoNodeComponent } from './VideoNodeComponent';
+import type { BoardImage } from '../../types';
 import { ConnectionLayer } from './ConnectionLayer';
 import { TextNodeComponent } from './TextNodeComponent';
 import { CategoryNoteNode } from './CategoryNoteNode';
@@ -34,7 +36,11 @@ const PAN_THRESHOLD = 4;
 // Detect touch device once at module level
 const IS_TOUCH_DEVICE = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
-export function Canvas() {
+interface CanvasProps {
+  onRequestVideoGen?: (image: BoardImage) => void;
+}
+
+export function Canvas({ onRequestVideoGen }: CanvasProps) {
   const images = useImageStore((s) => s.images);
   const clearSelection = useUIStore((s) => s.clearSelection);
   const hideContextMenu = useUIStore((s) => s.hideContextMenu);
@@ -48,6 +54,7 @@ export function Canvas() {
   const promptNodes = useBoardStore((s) => s.promptNodes);
   const godModeNodes = useBoardStore((s) => s.godModeNodes);
   const documentNodes = useBoardStore((s) => s.documentNodes);
+  const videoNodes = useBoardStore((s) => s.videoNodes);
   const connectingFromId = useBoardStore((s) => s.connectingFromId);
   const removeConnection = useBoardStore((s) => s.removeConnection);
   const updateConnectionLabel = useBoardStore((s) => s.updateConnectionLabel);
@@ -553,6 +560,9 @@ export function Canvas() {
             zoomScale={zoom}
           />
         ))}
+        {videoNodes.map((node) => (
+          <VideoNodeComponent key={node.id} node={node} zoomScale={zoom} />
+        ))}
         {images.map((image) => (
           <div
             key={image.id}
@@ -564,7 +574,7 @@ export function Canvas() {
             }
             style={{ position: 'contents' as any }}
           >
-            <CanvasImage image={image} zoomScale={zoom} />
+            <CanvasImage image={image} zoomScale={zoom} onRequestVideoGen={onRequestVideoGen} />
           </div>
         ))}
       </div>

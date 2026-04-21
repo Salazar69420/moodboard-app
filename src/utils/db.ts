@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Project, BoardImage, ImageBlob, Connection, TextNode, CategoryNote, EditNote, PromptNode, GodModeNode, DocumentNode, PreferenceProfile } from '../types';
+import type { Project, BoardImage, ImageBlob, Connection, TextNode, CategoryNote, EditNote, PromptNode, GodModeNode, DocumentNode, PreferenceProfile, VideoNode } from '../types';
 
 interface MoodboardDB extends DBSchema {
   projects: {
@@ -65,10 +65,18 @@ interface MoodboardDB extends DBSchema {
     value: PreferenceProfile;
     indexes: { 'by-project': string };
   };
+  videoNodes: {
+    key: string;
+    value: VideoNode;
+    indexes: {
+      'by-project': string;
+      'by-source-image': string;
+    };
+  };
 }
 
 const DB_NAME = 'moodboard-db';
-const DB_VERSION = 7;
+const DB_VERSION = 8;
 
 let dbInstance: IDBPDatabase<MoodboardDB> | null = null;
 
@@ -124,6 +132,12 @@ export async function getDB(): Promise<IDBPDatabase<MoodboardDB>> {
 
         const prefStore = db.createObjectStore('preferences', { keyPath: 'id' });
         prefStore.createIndex('by-project', 'projectId');
+      }
+
+      if (oldVersion < 8) {
+        const videoStore = db.createObjectStore('videoNodes', { keyPath: 'id' });
+        videoStore.createIndex('by-project', 'projectId');
+        videoStore.createIndex('by-source-image', 'sourceImageId');
       }
     },
   });

@@ -10,6 +10,7 @@ interface ImageStore {
 
   loadImages: (projectId: string) => Promise<void>;
   addImage: (image: BoardImage) => void;
+  addImageFromUrl: (url: string, projectId: string, x: number, y: number, label?: string) => Promise<string | null>;
   removeImage: (imageId: string) => Promise<void>;
   updatePosition: (imageId: string, x: number, y: number) => void;
   updateSize: (imageId: string, displayWidth: number, displayHeight: number) => void;
@@ -40,6 +41,57 @@ export const useImageStore = create<ImageStore>((set, get) => ({
 
   addImage: (image) => {
     set((state) => ({ images: [...state.images, image] }));
+  },
+
+  addImageFromUrl: async (url, projectId, x, y, label = '') => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Failed to fetch image: ${response.status}`);
+      const blob = await response.blob();
+      const mimeType = blob.type || 'image/png';
+
+      // Get dimensions
+      const imgEl = new Image();
+      const objectUrl = URL.createObjectURL(blob);
+      const dims = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+        imgEl.onload = () => resolve({ width: imgEl.naturalWidth, height: imgEl.naturalHeight });
+        imgEl.onerror = reject;
+        imgEl.src = objectUrl;
+      });
+      URL.revokeObjectURL(objectUrl);
+
+      const { nanoid } = await import('nanoid');
+      const imageId = nanoid();
+      const blobId = nanoid();
+
+      const db = await getDB();
+      await db.put('blobs', { id: blobId, blob });
+
+      const boardImage: BoardImage = {
+        id: imageId,
+        projectId,
+        blobId,
+        filename: `generated-${Date.now()}.png`,
+        mimeType,
+        width: dims.width,
+        height: dims.height,
+        x,
+        y,
+        label,
+        createdAt: Date.now(),
+        mediaType: 'image',
+      };
+      await db.put('images', boardImage);
+      set((state) => ({ images: [...state.images, boardImage] }));
+
+      // Update project image count
+      const { useProjectStore } = await import('./useProjectStore');
+      useProjectStore.getState().incrementImageCount(projectId);
+
+      return imageId;
+    } catch {
+      return null;
+    }
   },
 
   removeImage: async (imageId) => {

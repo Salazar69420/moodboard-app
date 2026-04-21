@@ -16,6 +16,7 @@ import { InlineCropOverlay } from './CropModal';
 interface CanvasImageProps {
   image: BoardImage;
   zoomScale: number;
+  onRequestVideoGen?: (image: BoardImage) => void;
 }
 
 const DISPLAY_MAX_WIDTH = 350;
@@ -78,7 +79,7 @@ const ACCENT_COLORS = [
   '#22d3ee', '#f472b6', '#facc15', '#a78bfa', '#2dd4bf',
 ];
 
-export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: CanvasImageProps) {
+export const CanvasImage = memo(function CanvasImage({ image, zoomScale, onRequestVideoGen }: CanvasImageProps) {
   const blobUrl = useBlobUrl(image.blobId);
   const selectedImageIds = useUIStore((s) => s.selectedImageIds);
   const activeTool = useUIStore((s) => s.activeTool);
@@ -1198,6 +1199,52 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
       {/* Process Edit Prompt button */}
       {imageEditNotes.length > 0 && !isConnectMode && boardMode === 'edit' && (
         <EditPromptGenerator image={image} notes={imageEditNotes} connectedImages={connectedImages} />
+      )}
+
+      {/* Image-to-Video generation button (Seedance 2.0) */}
+      {onRequestVideoGen && isSelected && !isConnectMode && !IS_TOUCH && image.mediaType !== 'video' && (
+        <div style={{
+          marginTop: 6,
+          display: 'flex',
+          justifyContent: 'center',
+        }}>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onRequestVideoGen(image);
+            }}
+            title="Generate video from this image using Seedance 2.0 (WaveSpeed)"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '5px 12px',
+              borderRadius: 8,
+              fontSize: 11,
+              fontFamily: "'Inter', system-ui, sans-serif",
+              fontWeight: 500,
+              background: 'linear-gradient(135deg, rgba(239,68,68,0.15), rgba(249,115,22,0.15))',
+              border: '1px solid rgba(239,68,68,0.3)',
+              color: '#fca5a5',
+              cursor: 'pointer',
+              transition: 'all 0.15s ease',
+              backdropFilter: 'blur(8px)',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(239,68,68,0.25), rgba(249,115,22,0.25))';
+              (e.currentTarget as HTMLElement).style.borderColor = 'rgba(239,68,68,0.5)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(239,68,68,0.15), rgba(249,115,22,0.15))';
+              (e.currentTarget as HTMLElement).style.borderColor = 'rgba(239,68,68,0.3)';
+            }}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <span>Generate Video</span>
+          </button>
+        </div>
       )}
     </div>
   );

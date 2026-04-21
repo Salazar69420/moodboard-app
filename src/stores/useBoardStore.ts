@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Connection, TextNode, CategoryNote, ShotCategoryId, EditNote, EditCategoryId, PromptNode, GodModeNode, DocumentNode, EvalResult } from '../types';
+import type { Connection, TextNode, CategoryNote, ShotCategoryId, EditNote, EditCategoryId, PromptNode, GodModeNode, DocumentNode, EvalResult, VideoNode } from '../types';
 import { getDB } from '../utils/db';
 import { nanoid } from 'nanoid';
 import { getDocumentNodesByProject, storeDocumentNode, deleteDocumentNode } from '../utils/db-operations';
@@ -105,6 +105,13 @@ interface BoardStore {
     // ── Move ──
     moveNotesToProject: (imageId: string, targetProjectId: string) => Promise<void>;
 
+    // ── Video Nodes (Seedance 2.0 image-to-video) ──
+    videoNodes: VideoNode[];
+    addVideoNode: (node: VideoNode) => Promise<void>;
+    updateVideoNode: (id: string, updates: Partial<VideoNode>) => Promise<void>;
+    removeVideoNode: (id: string) => Promise<void>;
+    removeVideoNodesForImage: (sourceImageId: string) => Promise<void>;
+
     // ── Remote-safe mutations (no Yjs write-back) ──
     upsertCategoryNoteFromRemote: (note: CategoryNote) => void;
     removeCategoryNoteFromRemote: (id: string) => void;
@@ -126,6 +133,7 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
     promptNodes: [],
     godModeNodes: [],
     documentNodes: [],
+    videoNodes: [],
     connectingFromId: null,
     boardMode: 'i2v',
 
@@ -142,7 +150,8 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         // Backward compatibility: ensure connectedImageIds exists on old nodes
         const godModeNodes = godModeNodesRaw.map((g: any) => ({ ...g, connectedImageIds: g.connectedImageIds ?? [] }));
         const documentNodes = await getDocumentNodesByProject(projectId);
-        set({ connections, textNodes, categoryNotes, editNotes, promptNodes, godModeNodes, documentNodes, connectingFromId: null });
+        const videoNodes = await db.getAllFromIndex('videoNodes', 'by-project', projectId);
+        set({ connections, textNodes, categoryNotes, editNotes, promptNodes, godModeNodes, documentNodes, videoNodes, connectingFromId: null });
     },
 
     startConnection: (fromId) => set({ connectingFromId: fromId }),
@@ -708,6 +717,39 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         }
 
         set({ categoryNotes: newCategoryNotes, editNotes: newEditNotes });
+    },
+
+    // ─── Video Nodes ──────────────────────────────────────────────────────
+
+    addVideoNode: async (node) => {
+        const db = await getDB();
+        await db.put('videoNodes', node);
+        set(state => ({ videoNodes: [...state.videoNodes, node] }));
+    },
+
+    updateVideoNode: async (id, updates) => {
+        const db = await getDB();
+        const node = await db.get('videoNodes', id);
+        if (node) {
+            const updated = { ...node, ...updates };
+            await db.put('videoNodes', updated);
+            set(state => ({ videoNodes: state.videoNodes.map(n => n.id === id ? updated : n) }));
+        }
+    },
+
+    removeVideoNode: async (id) => {
+        const db = await getDB();
+        await db.delete('videoNodes', id);
+        set(state => ({ videoNodes: state.videoNodes.filter(n => n.id !== id) }));
+    },
+
+    removeVideoNodesForImage: async (sourceImageId) => {
+        const db = await getDB();
+        const nodes = await db.getAllFromIndex('videoNodes', 'by-source-image', sourceImageId);
+        for (const node of nodes) {
+            await db.delete('videoNodes', node.id);
+        }
+        set(state => ({ videoNodes: state.videoNodes.filter(n => n.sourceImageId !== sourceImageId) }));
     },
 
     // ─── Remote-safe mutations ────────────────────────────────────────────
