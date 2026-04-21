@@ -10,6 +10,7 @@ import { CollabBar } from '../collab/CollabBar';
 import { computeAutoLayout } from '../../utils/auto-layout';
 import { generateImageName } from '../../utils/ai-features';
 import { ImportNotesModal } from './ImportNotesModal';
+import { TextToImagePanel } from './TextToImagePanel';
 
 const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
@@ -24,7 +25,12 @@ function ImageCount({ fallbackCount }: { fallbackCount: number }) {
   );
 }
 
-export function BoardHeader() {
+interface BoardHeaderProps {
+  onToggleCinemaGrid?: () => void;
+  isCinemaGridOpen?: boolean;
+}
+
+export function BoardHeader({ onToggleCinemaGrid, isCinemaGridOpen = false }: BoardHeaderProps) {
   const projects = useProjectStore((s) => s.projects);
   const currentProjectId = useProjectStore((s) => s.currentProjectId);
   const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
@@ -57,6 +63,7 @@ export function BoardHeader() {
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [isArranging, setIsArranging] = useState(false);
+  const [showGeneratePanel, setShowGeneratePanel] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -573,6 +580,91 @@ export function BoardHeader() {
         <span>Doc</span>
       </button>
 
+      {/* Generate Image button (Nano Banana 2 text-to-image) */}
+      <button
+        onClick={() => setShowGeneratePanel(true)}
+        title="Generate image with AI (Nano Banana 2 text-to-image)"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: IS_TOUCH ? '8px 10px' : '4px 10px',
+          borderRadius: '8px',
+          fontSize: '11px',
+          fontFamily: "'Inter', system-ui, sans-serif",
+          fontWeight: 500,
+          background: 'linear-gradient(135deg, rgba(139,92,246,0.15), rgba(59,130,246,0.15))',
+          border: '1px solid rgba(139,92,246,0.3)',
+          color: '#a78bfa',
+          cursor: 'pointer',
+          transition: 'all 0.15s ease',
+          backdropFilter: 'blur(8px)',
+          touchAction: 'manipulation',
+          flexShrink: 0,
+        }}
+        onMouseEnter={e => {
+          (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(139,92,246,0.25), rgba(59,130,246,0.25))';
+          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(139,92,246,0.5)';
+          (e.currentTarget as HTMLElement).style.color = '#c4b5fd';
+        }}
+        onMouseLeave={e => {
+          (e.currentTarget as HTMLElement).style.background = 'linear-gradient(135deg, rgba(139,92,246,0.15), rgba(59,130,246,0.15))';
+          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(139,92,246,0.3)';
+          (e.currentTarget as HTMLElement).style.color = '#a78bfa';
+        }}
+      >
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+        </svg>
+        <span>Generate</span>
+      </button>
+
+      {/* Cinema Grid button */}
+      {onToggleCinemaGrid && images.length > 0 && (
+        <button
+          onClick={onToggleCinemaGrid}
+          title="Cinema grid view — compare frames like a storyboard (inspired by Cinema Studio)"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: IS_TOUCH ? '8px 10px' : '4px 10px',
+            borderRadius: '8px',
+            fontSize: '11px',
+            fontFamily: "'Inter', system-ui, sans-serif",
+            fontWeight: 500,
+            background: isCinemaGridOpen ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.04)',
+            border: `1px solid ${isCinemaGridOpen ? 'rgba(249,115,22,0.4)' : 'rgba(255,255,255,0.08)'}`,
+            color: isCinemaGridOpen ? '#f97316' : '#888',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            backdropFilter: 'blur(8px)',
+            touchAction: 'manipulation',
+            flexShrink: 0,
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLElement).style.background = 'rgba(249,115,22,0.1)';
+            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(249,115,22,0.3)';
+            (e.currentTarget as HTMLElement).style.color = '#f97316';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLElement).style.background = isCinemaGridOpen ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.04)';
+            (e.currentTarget as HTMLElement).style.borderColor = isCinemaGridOpen ? 'rgba(249,115,22,0.4)' : 'rgba(255,255,255,0.08)';
+            (e.currentTarget as HTMLElement).style.color = isCinemaGridOpen ? '#f97316' : '#888';
+          }}
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="3" width="7" height="5" rx="1" />
+            <rect x="14" y="3" width="7" height="5" rx="1" />
+            <rect x="3" y="12" width="7" height="5" rx="1" />
+            <rect x="14" y="12" width="7" height="5" rx="1" />
+            <rect x="3" y="19" width="7" height="2" rx="1" />
+            <rect x="14" y="19" width="7" height="2" rx="1" />
+          </svg>
+          <span>Cinema</span>
+        </button>
+      )}
+
       {/* Mode Toggle */}
       <div style={{
         display: 'flex',
@@ -680,6 +772,15 @@ export function BoardHeader() {
 
       {/* Import Notes Modal */}
       {showImportNotes && <ImportNotesModal onClose={() => setShowImportNotes(false)} />}
+
+      {/* Text-to-Image Generate Panel */}
+      {showGeneratePanel && (
+        <TextToImagePanel
+          onClose={() => setShowGeneratePanel(false)}
+          spawnX={120}
+          spawnY={120}
+        />
+      )}
     </div>
   );
 }

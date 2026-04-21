@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useImageStore } from '../../stores/useImageStore';
 import { useBoardStore } from '../../stores/useBoardStore';
@@ -13,12 +13,18 @@ import { CollabJoinOverlay } from '../collab/CollabJoinOverlay';
 import { ImageTransferToast } from '../collab/ImageTransferToast';
 import { useCollabStore } from '../../stores/useCollabStore';
 import { VoiceQuizModal } from './VoiceQuizModal';
+import { CinemaGridView } from './CinemaGridView';
+import { VideoGenerationPanel } from './VideoGenerationPanel';
+import type { BoardImage } from '../../types';
 
 export function BoardPage() {
   const currentProjectId = useProjectStore((s) => s.currentProjectId);
   const loadImages = useImageStore((s) => s.loadImages);
   const isLoaded = useImageStore((s) => s.isLoaded);
   const loadBoard = useBoardStore((s) => s.loadBoard);
+
+  const [isCinemaGridOpen, setIsCinemaGridOpen] = useState(false);
+  const [videoGenImage, setVideoGenImage] = useState<BoardImage | null>(null);
 
   useClipboardPaste();
   useKeyboardShortcuts();
@@ -39,6 +45,11 @@ export function BoardPage() {
     }
   }, []);
 
+  const handleGenerateVideoFromGrid = (image: BoardImage) => {
+    setIsCinemaGridOpen(false);
+    setVideoGenImage(image);
+  };
+
   if (!isLoaded) {
     return (
       <div className="h-full flex items-center justify-center">
@@ -49,8 +60,11 @@ export function BoardPage() {
 
   return (
     <div className="h-full flex flex-col">
-      <BoardHeader />
-      <Canvas />
+      <BoardHeader
+        onToggleCinemaGrid={() => setIsCinemaGridOpen(v => !v)}
+        isCinemaGridOpen={isCinemaGridOpen}
+      />
+      <Canvas onRequestVideoGen={(image) => setVideoGenImage(image)} />
       {/* Radial context menu is now rendered inside Canvas.tsx (U9) */}
       <NoteContextMenu />
       <SettingsModal />
@@ -58,6 +72,22 @@ export function BoardPage() {
       <CollabJoinOverlay />
       <ImageTransferToast />
       <VoiceQuizModal />
+
+      {/* Cinema Grid overlay */}
+      {isCinemaGridOpen && (
+        <CinemaGridView
+          onClose={() => setIsCinemaGridOpen(false)}
+          onGenerateVideo={handleGenerateVideoFromGrid}
+        />
+      )}
+
+      {/* Video generation panel */}
+      {videoGenImage && (
+        <VideoGenerationPanel
+          image={videoGenImage}
+          onClose={() => setVideoGenImage(null)}
+        />
+      )}
     </div>
   );
 }
