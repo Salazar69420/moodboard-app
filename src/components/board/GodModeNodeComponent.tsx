@@ -71,9 +71,8 @@ export function GodModeNodeComponent({ node, zoomScale = 1 }: Props) {
     } | null>(null);
 
     const handlePointerDown = useCallback((e: React.PointerEvent) => {
-        if ((e.target as HTMLElement).tagName === 'TEXTAREA') return;
-        if ((e.target as HTMLElement).tagName === 'INPUT') return;
-        if ((e.target as HTMLElement).tagName === 'BUTTON') return;
+        const tag = (e.target as HTMLElement).tagName;
+        if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'BUTTON') return;
         if ((e.target as HTMLElement).closest('[data-no-drag]')) return;
         if (e.button !== 0) return;
         e.stopPropagation();

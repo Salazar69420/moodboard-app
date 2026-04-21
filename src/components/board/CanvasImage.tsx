@@ -1,4 +1,4 @@
-import { useRef, useCallback, memo, useState, useEffect } from 'react';
+import { useRef, useCallback, memo, useState, useEffect, useMemo } from 'react';
 import type { BoardImage } from '../../types';
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../../types';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
@@ -22,7 +22,6 @@ const DISPLAY_MAX_WIDTH = 350;
 const DRAG_THRESHOLD = 5;
 const LONG_PRESS_MS = 600;
 
-// Detect touch device once
 const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 // Small inline evaluation badge for accepted/rejected images
@@ -72,7 +71,6 @@ function EvalImageBadge({ evaluation, critique }: { evaluation: 'accepted' | 're
   );
 }
 
-// Accent color palette for note theming
 const ACCENT_COLORS = [
   '#f97316', '#60a5fa', '#4ade80', '#c084fc', '#fb923c',
   '#22d3ee', '#f472b6', '#facc15', '#a78bfa', '#2dd4bf',
@@ -83,7 +81,6 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
   const selectedImageIds = useUIStore((s) => s.selectedImageIds);
   const activeTool = useUIStore((s) => s.activeTool);
   const setActiveTool = useUIStore((s) => s.setActiveTool);
-  // focusedImageId and setFocusedImage accessed via getState() in handlers
   const isSelected = selectedImageIds.has(image.id);
   const currentProjectId = useProjectStore((s) => s.currentProjectId);
   const connectingFromId = useBoardStore((s) => s.connectingFromId);
@@ -95,28 +92,40 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
 
   const connections = useBoardStore((s) => s.connections);
   const allImages = useImageStore((s) => s.images);
-  const connectedImages = allImages.filter(img =>
-    connections.some(c =>
-      (c.fromId === image.id && c.toId === img.id) ||
-      (c.toId === image.id && c.fromId === img.id)
-    )
+  const connectedImages = useMemo(
+    () => allImages.filter(img =>
+      connections.some(c =>
+        (c.fromId === image.id && c.toId === img.id) ||
+        (c.toId === image.id && c.fromId === img.id)
+      )
+    ),
+    [allImages, connections, image.id]
   );
-  // Category note completeness
   const categoryNotes = useBoardStore((s) => s.categoryNotes);
   const editNotes = useBoardStore((s) => s.editNotes);
   const promptNodes = useBoardStore((s) => s.promptNodes);
-  const imageNotes = categoryNotes.filter(n => n.imageId === image.id);
-  const imageEditNotes = editNotes.filter(n => n.imageId === image.id);
+  const imageNotes = useMemo(
+    () => categoryNotes.filter(n => n.imageId === image.id),
+    [categoryNotes, image.id]
+  );
+  const imageEditNotes = useMemo(
+    () => editNotes.filter(n => n.imageId === image.id),
+    [editNotes, image.id]
+  );
+  const i2vPrompts = useMemo(
+    () => promptNodes.filter(p => p.imageId === image.id && p.promptType === 'i2v'),
+    [promptNodes, image.id]
+  );
+  const editPrompts = useMemo(
+    () => promptNodes.filter(p => p.imageId === image.id && p.promptType === 'edit'),
+    [promptNodes, image.id]
+  );
   const filledCats = new Set(imageNotes.map(n => n.categoryId));
   const filledEditCats = new Set(imageEditNotes.map(n => n.categoryId));
   const totalFilled = filledCats.size;
   const totalEditFilled = filledEditCats.size;
   const totalCategories = SHOT_CATEGORIES.length;
   const totalEditCategories = EDIT_CATEGORIES.length;
-
-  // Detect if notes have changed since last prompt generation
-  const i2vPrompts = promptNodes.filter(p => p.imageId === image.id && p.promptType === 'i2v');
-  const editPrompts = promptNodes.filter(p => p.imageId === image.id && p.promptType === 'edit');
   const hasI2vNotesUpdated = totalFilled > 0 && i2vPrompts.length > 0 && imageNotes.some(n => n.text.length > 0);
   const hasEditNotesUpdated = totalEditFilled > 0 && editPrompts.length > 0 && imageEditNotes.some(n => n.text.length > 0);
 
@@ -124,7 +133,7 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
   const [scanDone, setScanDone] = useState(false);
   const [showCopyFlash, setShowCopyFlash] = useState(false);
 
-  // Re-trigger scan animation when image dimensions change (e.g. after crop)
+  // reset scan animation after crop
   const prevDimsRef = useRef({ w: image.width, h: image.height });
   useEffect(() => {
     if (prevDimsRef.current.w !== image.width || prevDimsRef.current.h !== image.height) {

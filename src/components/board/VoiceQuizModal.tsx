@@ -5,7 +5,6 @@ import { useImageStore } from '../../stores/useImageStore';
 import { useBlobUrl } from '../../hooks/useBlobUrl';
 import type { FilledField } from '../../utils/voice-quiz';
 
-// Strip markdown bold markers from AI text
 function stripMd(text: string): string {
   return text.replace(/\*\*(.*?)\*\*/g, '$1').replace(/__(.*?)__/g, '$1');
 }
@@ -38,7 +37,6 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [quiz.messages, quiz.liveTranscript]);
 
-  // Space / Enter = done speaking
   useEffect(() => {
     if (quiz.status !== 'listening') return;
     const fn = (e: KeyboardEvent) => {
@@ -55,10 +53,10 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
   const isListening  = quiz.status === 'listening';
   const isConfirming = quiz.status === 'confirming';
   const isError      = quiz.status === 'error';
+  const acceptedCount = quiz.filledFields.filter(f => !f.wasRejected).length;
 
   return (
     <>
-      {/* ── Backdrop ── */}
       <div
         onClick={quiz.closeQuiz}
         style={{
@@ -93,7 +91,6 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
           animation: 'sheetUp 0.32s cubic-bezier(0.32,0.72,0,1)',
         }}
       >
-        {/* Drag pill */}
         <div style={{
           width: 36, height: 4, borderRadius: 2,
           background: 'rgba(255,255,255,0.12)',
@@ -101,7 +98,6 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
           flexShrink: 0,
         }} />
 
-        {/* ── Header ── */}
         <div style={{
           padding: '10px 20px 12px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -259,7 +255,7 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
                     textTransform: 'uppercase', letterSpacing: '0.12em',
                     marginBottom: 7,
                   }}>
-                    {quiz.filledFields.filter(f => !f.wasRejected).length} / {quiz.allFields.length}
+                    {acceptedCount} / {quiz.allFields.length}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {quiz.allFields.map(field => {
@@ -343,7 +339,7 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
                     onReject={() => quiz.rejectField(field.fieldId)}
                   />
                 ))}
-                {quiz.filledFields.filter(f => !f.wasRejected).length === 0 && (
+                {acceptedCount === 0 && (
                   <div style={{
                     fontSize: 12, color: 'rgba(255,255,255,0.2)',
                     fontFamily: '-apple-system, "Inter", sans-serif',
@@ -366,18 +362,15 @@ function Overlay({ quiz }: { quiz: ReturnType<typeof useVoiceQuiz> }) {
                   >Discard</button>
                   <button
                     onClick={() => quiz.confirmFields(quiz.filledFields)}
-                    disabled={quiz.filledFields.filter(f => !f.wasRejected).length === 0}
+                    disabled={acceptedCount === 0}
                     style={{
                       flex: 1,
-                      background: quiz.filledFields.filter(f => !f.wasRejected).length > 0
-                        ? 'rgba(74,222,128,0.12)' : 'rgba(255,255,255,0.04)',
-                      border: `1px solid ${quiz.filledFields.filter(f => !f.wasRejected).length > 0
-                        ? 'rgba(74,222,128,0.25)' : 'rgba(255,255,255,0.06)'}`,
-                      color: quiz.filledFields.filter(f => !f.wasRejected).length > 0
-                        ? 'rgba(74,222,128,0.9)' : 'rgba(255,255,255,0.2)',
+                      background: acceptedCount > 0 ? 'rgba(74,222,128,0.12)' : 'rgba(255,255,255,0.04)',
+                      border: `1px solid ${acceptedCount > 0 ? 'rgba(74,222,128,0.25)' : 'rgba(255,255,255,0.06)'}`,
+                      color: acceptedCount > 0 ? 'rgba(74,222,128,0.9)' : 'rgba(255,255,255,0.2)',
                       borderRadius: 12, padding: '11px 20px',
                       fontSize: 13, fontWeight: 600,
-                      cursor: quiz.filledFields.filter(f => !f.wasRejected).length > 0 ? 'pointer' : 'not-allowed',
+                      cursor: acceptedCount > 0 ? 'pointer' : 'not-allowed',
                       fontFamily: '-apple-system, "Inter", sans-serif',
                     }}
                   >Write to node</button>

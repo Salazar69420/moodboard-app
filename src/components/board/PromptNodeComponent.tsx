@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import type { PromptNode } from '../../types';
 import type { BoardImage } from '../../types';
 import { useBoardStore } from '../../stores/useBoardStore';
@@ -52,6 +52,7 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
     const removeImageLocal = useImageStore((s) => s.removeImageLocal);
 
     const cfg = TYPE_CONFIG[node.promptType];
+    const modelShort = node.model.split('/').pop() ?? node.model;
 
     const [isHovered, setIsHovered] = useState(false);
     const [isMinimized, setIsMinimized] = useState(node.isMinimized);
@@ -68,24 +69,17 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
         return () => cancelAnimationFrame(id);
     }, []);
 
-    // Only show i2v prompts in i2v mode, edit prompts in edit mode
     const isVisible = node.promptType === boardMode;
 
-    // F2: Outdated prompt detection
-    // Simple check: if any note for the parent image was updated after the prompt was created
-    const isOutdated = (() => {
+    const isOutdated = useMemo(() => {
       const imageNotes = node.promptType === 'i2v'
         ? categoryNotes.filter(n => n.imageId === node.imageId)
         : editNotes.filter(n => n.imageId === node.imageId);
-      // A prompt is "outdated" if notes exist and any note has content
-      // but the prompt was generated before any note was last modified
-      // Since we don't track note update timestamps, we use a heuristic:
-      // compare current note text concatenation vs what it was at generation time
       const currentNotesHash = imageNotes.map(n => n.text || '').sort().join('|');
       const generatedNotesHash = (node as any)._notesHash;
-      if (!generatedNotesHash) return false; // first generation, not outdated
+      if (!generatedNotesHash) return false;
       return currentNotesHash !== generatedNotesHash;
-    })();
+    }, [node, categoryNotes, editNotes]);
 
     const history = node.history || [];
 
@@ -783,7 +777,7 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
                             fontFamily: "'JetBrains Mono', monospace",
                             color: 'rgba(255,255,255,0.18)',
                         }}>
-                            {node.model.split('/').pop()}
+                            {modelShort}
                         </span>
                     </div>
 
@@ -930,7 +924,7 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
                             fontFamily: "'JetBrains Mono', monospace",
                             color: 'rgba(255,255,255,0.2)',
                         }}>
-                            {node.model.split('/').pop()}
+                            {modelShort}
                         </span>
                         <span style={{
                             fontSize: 9,

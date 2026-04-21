@@ -37,7 +37,6 @@ interface BoardStore {
     removeCategoryNote: (id: string) => Promise<void>;
     removeCategoryNotesForImage: (imageId: string) => Promise<void>;
 
-    // ── Edit Notes ──
     addEditNote: (
         projectId: string,
         imageId: string,
@@ -49,7 +48,6 @@ interface BoardStore {
     removeEditNote: (id: string) => Promise<void>;
     removeEditNotesForImage: (imageId: string) => Promise<void>;
 
-    // ── Note Duplication ──
     duplicateCategoryNoteToImage: (
         noteId: string,
         targetImageId: string,
@@ -65,7 +63,6 @@ interface BoardStore {
         overwrite?: boolean,
     ) => Promise<{ success: boolean; conflict?: boolean; existingNoteId?: string }>;
 
-    // ── Prompt Nodes ──
     promptNodes: PromptNode[];
     addPromptNode: (
         projectId: string,
@@ -81,16 +78,13 @@ interface BoardStore {
     regeneratePromptNode: (id: string, newText: string, newModel: string) => Promise<void>;
     restorePromptVersion: (id: string, versionIndex: number) => Promise<void>;
 
-    // ── Auto-arrange ──
     autoArrangeNotes: (images: import('../types').BoardImage[]) => Promise<void>;
 
-    // ── God Mode Nodes ──
     godModeNodes: GodModeNode[];
     addGodModeNode: (projectId: string, x: number, y: number) => Promise<string>;
     updateGodModeNode: (id: string, updates: Partial<GodModeNode>) => Promise<void>;
     removeGodModeNode: (id: string) => Promise<void>;
 
-    // ── Document Nodes ──
     documentNodes: DocumentNode[];
     addDocumentNode: (projectId: string, x: number, y: number, title?: string, content?: string) => Promise<string>;
     updateDocumentNode: (id: string, updates: Partial<DocumentNode>) => Promise<void>;
@@ -98,14 +92,11 @@ interface BoardStore {
     upsertDocumentNodeFromRemote: (node: DocumentNode) => void;
     removeDocumentNodeFromRemote: (id: string) => void;
 
-    // ── Image Evaluation ──
     updateImageEvaluation: (imageId: string, evaluation: 'accepted' | 'rejected' | null, critique?: string) => Promise<void>;
     updatePromptNodeEval: (id: string, evalResult: EvalResult) => Promise<void>;
 
-    // ── Move ──
     moveNotesToProject: (imageId: string, targetProjectId: string) => Promise<void>;
 
-    // ── Remote-safe mutations (no Yjs write-back) ──
     upsertCategoryNoteFromRemote: (note: CategoryNote) => void;
     removeCategoryNoteFromRemote: (id: string) => void;
     upsertEditNoteFromRemote: (note: EditNote) => void;
@@ -237,15 +228,14 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
     },
 
     updateTextNode: async (id, updates) => {
+        const existing = get().textNodes.find(n => n.id === id);
+        if (!existing) return;
+        const updatedNode = { ...existing, ...updates };
         const db = await getDB();
-        const node = await db.get('textNodes', id);
-        if (node) {
-            const updatedNode = { ...node, ...updates };
-            await db.put('textNodes', updatedNode);
-            set(state => ({
-                textNodes: state.textNodes.map(n => n.id === id ? updatedNode : n)
-            }));
-        }
+        await db.put('textNodes', updatedNode);
+        set(state => ({
+            textNodes: state.textNodes.map(n => n.id === id ? updatedNode : n)
+        }));
     },
 
     removeTextNode: async (id) => {
@@ -255,8 +245,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             textNodes: state.textNodes.filter(n => n.id !== id)
         }));
     },
-
-    // ─── Category Notes ──────────────────────────────────────────────────────
 
     addCategoryNote: async (projectId, imageId, categoryId, x, y) => {
         const db = await getDB();
@@ -280,15 +268,14 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
     },
 
     updateCategoryNote: async (id, updates) => {
+        const existing = get().categoryNotes.find(n => n.id === id);
+        if (!existing) return;
+        const updated = { ...existing, ...updates };
         const db = await getDB();
-        const note = await db.get('categoryNotes', id);
-        if (note) {
-            const updated = { ...note, ...updates };
-            await db.put('categoryNotes', updated);
-            set(state => ({
-                categoryNotes: state.categoryNotes.map(n => n.id === id ? updated : n)
-            }));
-        }
+        await db.put('categoryNotes', updated);
+        set(state => ({
+            categoryNotes: state.categoryNotes.map(n => n.id === id ? updated : n)
+        }));
     },
 
     removeCategoryNote: async (id) => {
@@ -309,8 +296,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             categoryNotes: state.categoryNotes.filter(n => n.imageId !== imageId)
         }));
     },
-
-    // ─── Edit Notes ──────────────────────────────────────────────────────────
 
     addEditNote: async (projectId, imageId, categoryId, x, y) => {
         const db = await getDB();
@@ -334,15 +319,14 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
     },
 
     updateEditNote: async (id, updates) => {
+        const existing = get().editNotes.find(n => n.id === id);
+        if (!existing) return;
+        const updated = { ...existing, ...updates };
         const db = await getDB();
-        const note = await db.get('editNotes', id);
-        if (note) {
-            const updated = { ...note, ...updates };
-            await db.put('editNotes', updated);
-            set(state => ({
-                editNotes: state.editNotes.map(n => n.id === id ? updated : n)
-            }));
-        }
+        await db.put('editNotes', updated);
+        set(state => ({
+            editNotes: state.editNotes.map(n => n.id === id ? updated : n)
+        }));
     },
 
     removeEditNote: async (id) => {
@@ -363,8 +347,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             editNotes: state.editNotes.filter(n => n.imageId !== imageId)
         }));
     },
-
-    // ─── Note Duplication ─────────────────────────────────────────────────────
 
     duplicateCategoryNoteToImage: async (noteId, targetImageId, targetX, targetY, overwrite = false) => {
         const sourceNote = get().categoryNotes.find(n => n.id === noteId);
@@ -462,8 +444,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         return { success: true };
     },
 
-    // ─── Prompt Nodes ────────────────────────────────────────────────────────
-
     addPromptNode: async (projectId, imageId, text, model, promptType, x, y) => {
         const db = await getDB();
         const id = nanoid();
@@ -486,15 +466,14 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
     },
 
     updatePromptNode: async (id, updates) => {
+        const existing = get().promptNodes.find(n => n.id === id);
+        if (!existing) return;
+        const updated = { ...existing, ...updates };
         const db = await getDB();
-        const node = await db.get('promptNodes', id);
-        if (node) {
-            const updated = { ...node, ...updates };
-            await db.put('promptNodes', updated);
-            set(state => ({
-                promptNodes: state.promptNodes.map(n => n.id === id ? updated : n)
-            }));
-        }
+        await db.put('promptNodes', updated);
+        set(state => ({
+            promptNodes: state.promptNodes.map(n => n.id === id ? updated : n)
+        }));
     },
 
     removePromptNode: async (id) => {
@@ -509,7 +488,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const db = await getDB();
         const node = await db.get('promptNodes', id);
         if (node) {
-            // Push current version into history (keep max 3)
             const currentVersion = {
                 text: node.text,
                 model: node.model,
@@ -537,7 +515,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const node = await db.get('promptNodes', id);
         if (node && node.history && node.history[versionIndex]) {
             const version = node.history[versionIndex];
-            // Push current into history in place of restored version
             const currentVersion = {
                 text: node.text,
                 model: node.model,
@@ -559,8 +536,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             }));
         }
     },
-
-    // ─── God Mode Nodes ───────────────────────────────────────────────────────
 
     addGodModeNode: async (projectId, x, y) => {
         const db = await getDB();
@@ -584,15 +559,14 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
     },
 
     updateGodModeNode: async (id, updates) => {
+        const existing = get().godModeNodes.find(n => n.id === id);
+        if (!existing) return;
+        const updated = { ...existing, ...updates };
         const db = await getDB();
-        const node = await db.get('godModeNodes', id);
-        if (node) {
-            const updated = { ...node, ...updates };
-            await db.put('godModeNodes', updated);
-            set(state => ({
-                godModeNodes: state.godModeNodes.map(n => n.id === id ? updated : n)
-            }));
-        }
+        await db.put('godModeNodes', updated);
+        set(state => ({
+            godModeNodes: state.godModeNodes.map(n => n.id === id ? updated : n)
+        }));
     },
 
     removeGodModeNode: async (id) => {
@@ -602,8 +576,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             godModeNodes: state.godModeNodes.filter(n => n.id !== id)
         }));
     },
-
-    // ─── Document Nodes ───────────────────────────────────────────────────
 
     addDocumentNode: async (projectId, x, y, title = 'Brief', content = '') => {
         const id = nanoid();
@@ -650,8 +622,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         set(s => ({ documentNodes: s.documentNodes.filter(n => n.id !== id) }));
         deleteDocumentNode(id).catch(() => {});
     },
-
-    // ─── Image Evaluation ─────────────────────────────────────────────────
 
     updateImageEvaluation: async (imageId, evaluation, critique) => {
         const imageStore = useImageStore.getState();
@@ -710,8 +680,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         set({ categoryNotes: newCategoryNotes, editNotes: newEditNotes });
     },
 
-    // ─── Remote-safe mutations ────────────────────────────────────────────
-
     upsertCategoryNoteFromRemote: (note) => {
         set(s => {
             const exists = s.categoryNotes.some(n => n.id === note.id);
@@ -720,27 +688,22 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         getDB().then(db => db.put('categoryNotes', note)).catch(() => { });
     },
 
-    // ── Move Notes to Project ──
     moveNotesToProject: async (imageId, targetProjectId) => {
         const db = await getDB();
         const state = get();
 
-        // Move category notes
         for (const note of state.categoryNotes.filter(n => n.imageId === imageId)) {
             const updated = { ...note, projectId: targetProjectId };
             await db.put('categoryNotes', updated);
         }
-        // Move edit notes
         for (const note of state.editNotes.filter(n => n.imageId === imageId)) {
             const updated = { ...note, projectId: targetProjectId };
             await db.put('editNotes', updated);
         }
-        // Move prompt nodes
         for (const node of state.promptNodes.filter(n => n.imageId === imageId)) {
             const updated = { ...node, projectId: targetProjectId };
             await db.put('promptNodes', updated);
         }
-        // Remove connections involving this image
         const relatedConns = state.connections.filter(
             c => c.fromId === imageId || c.toId === imageId
         );
@@ -748,7 +711,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             await db.delete('connections', conn.id);
         }
 
-        // Update in-memory state
         set(s => ({
             categoryNotes: s.categoryNotes.filter(n => n.imageId !== imageId),
             editNotes: s.editNotes.filter(n => n.imageId !== imageId),

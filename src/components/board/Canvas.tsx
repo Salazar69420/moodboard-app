@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { canvasMousePos } from '../../utils/canvasMousePos';
 import { useImageStore } from '../../stores/useImageStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -31,7 +31,6 @@ const MAX_ZOOM = 3;
 const ZOOM_SPEED = 0.001;
 const PAN_THRESHOLD = 4;
 
-// Detect touch device once at module level
 const IS_TOUCH_DEVICE = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 export function Canvas() {
@@ -73,11 +72,12 @@ export function Canvas() {
   const zoomRef = useRef(zoom);
   const panXRef = useRef(panX);
   const panYRef = useRef(panY);
-  useEffect(() => { zoomRef.current = zoom; }, [zoom]);
-  useEffect(() => { panXRef.current = panX; }, [panX]);
-  useEffect(() => { panYRef.current = panY; }, [panY]);
+  useEffect(() => {
+    zoomRef.current = zoom;
+    panXRef.current = panX;
+    panYRef.current = panY;
+  }, [zoom, panX, panY]);
 
-  // Track container size for minimap
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -90,7 +90,6 @@ export function Canvas() {
     return () => obs.disconnect();
   }, []);
 
-  // Pinch-to-zoom state (two-finger gesture)
   const pinchRef = useRef<{
     startDist: number;
     startZoom: number;
@@ -102,7 +101,6 @@ export function Canvas() {
 
   useFileDrop(containerRef);
 
-  // Space key for pan mode (desktop)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' && !e.repeat) {
@@ -130,7 +128,6 @@ export function Canvas() {
     };
   }, []);
 
-  // Pinch-to-zoom via native touch events (prevents browser's own zoom)
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -202,11 +199,9 @@ export function Canvas() {
     setZoom(newZoom);
   }, [zoom]);
 
-  // Double-click on canvas to create text node
   const lastClickTime = useRef(0);
   const lastClickTarget = useRef<EventTarget | null>(null);
 
-  // Unified pointer handler for canvas (mouse + touch + pen)
   const handlePointerDown = useCallback(async (e: React.PointerEvent) => {
     const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
 
@@ -353,13 +348,13 @@ export function Canvas() {
 
   const zoomPercent = Math.round(zoom * 100);
 
-  // Determine which image IDs belong to the focused image (for focus mode dimming)
-  const focusedNoteIds = new Set<string>();
-  if (focusedImageId) {
-    for (const n of categoryNotes) if (n.imageId === focusedImageId) focusedNoteIds.add(n.id);
-    for (const n of editNotes) if (n.imageId === focusedImageId) focusedNoteIds.add(n.id);
-    for (const n of promptNodes) if (n.imageId === focusedImageId) focusedNoteIds.add(n.id);
-  }
+  const extraNodeRects = useMemo(() => {
+    const m = new Map<string, { x: number; y: number; w: number; h: number }>();
+    for (const g of godModeNodes) {
+      m.set(g.id, { x: g.x, y: g.y, w: g.width, h: g.isMinimized ? 36 : 300 });
+    }
+    return m;
+  }, [godModeNodes]);
 
   return (
     <div
@@ -407,13 +402,7 @@ export function Canvas() {
           mousePos={mousePos}
           onDelete={removeConnection}
           onUpdateLabel={updateConnectionLabel}
-          extraNodeRects={(() => {
-            const m = new Map<string, { x: number; y: number; w: number; h: number }>();
-            for (const g of godModeNodes) {
-              m.set(g.id, { x: g.x, y: g.y, w: g.width, h: g.isMinimized ? 36 : 300 });
-            }
-            return m;
-          })()}
+          extraNodeRects={extraNodeRects}
         />
 
         {/* ── Category note tether lines ── */}
