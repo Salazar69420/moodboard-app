@@ -83,31 +83,11 @@ export const useImageStore = create<ImageStore>((set, get) => ({
   },
 
   updateAccentColor: async (imageId, color) => {
-    const db = await getDB();
-    const img = await db.get('images', imageId);
-    if (img) {
-      img.accentColor = color;
-      await db.put('images', img);
-      set((state) => ({
-        images: state.images.map((i) =>
-          i.id === imageId ? { ...i, accentColor: color } : i
-        ),
-      }));
-    }
+    await get().updateImageFields(imageId, { accentColor: color });
   },
 
   updateShotOrder: async (imageId, order) => {
-    const db = await getDB();
-    const img = await db.get('images', imageId);
-    if (img) {
-      img.shotOrder = order;
-      await db.put('images', img);
-      set((state) => ({
-        images: state.images.map((i) =>
-          i.id === imageId ? { ...i, shotOrder: order } : i
-        ),
-      }));
-    }
+    await get().updateImageFields(imageId, { shotOrder: order });
   },
 
   updateImageFields: async (imageId, updates) => {
