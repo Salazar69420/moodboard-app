@@ -1,6 +1,6 @@
 import type { CategoryNote, ShotCategoryId, GodModeNode, EvalResult } from '../types';
 import { SHOT_CATEGORIES } from '../types';
-import { getBlob } from './db-operations';
+import { blobToBase64 } from './image';
 import { evaluateOutput, buildRetryContext } from './eval-engine';
 import { serializeBoardContext } from './board-context';
 import { buildPreferenceBlock } from './preference-manager';
@@ -58,24 +58,6 @@ function buildUserMessage(notes: CategoryNote[]): string {
   }
 
   return `My shot notes for this frame. Compose them into a professional I2V prompt:\n\n${sections.join('\n\n')}`;
-}
-
-async function imageToBase64(blobId: string): Promise<string | null> {
-  try {
-    const blob = await getBlob(blobId);
-    if (!blob) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
 }
 
 export interface PromptResult {
@@ -169,11 +151,11 @@ export async function generatePrompt(
     userMessage = buildRetryContext(userMessage, { status: 'fail', score: 0, critique: '', suggestion: options.retryContext, timestamp: 0 });
   }
 
-  const primaryImageBase64 = await imageToBase64(blobId);
+  const primaryImageBase64 = await blobToBase64(blobId);
 
   const connectedBase64s = await Promise.all(
     connectedImages.map(async (img) => {
-      const b64 = await imageToBase64(img.blobId);
+      const b64 = await blobToBase64(img.blobId);
       return b64 ? { b64, mime: img.mimeType, label: img.label } : null;
     })
   );

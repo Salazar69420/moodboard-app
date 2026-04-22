@@ -1,6 +1,6 @@
 import type { GodModeNode, PreferenceProfile } from '../types';
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../types';
-import { getBlob } from './db-operations';
+import { blobToBase64 } from './image';
 import { buildPreferenceBlock } from './preference-manager';
 
 // ─── I2V JSON Structure ──────────────────────────────────────────────────────
@@ -57,26 +57,6 @@ RULES:
 
 ${EDIT_JSON_SPEC}`;
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-async function imageToBase64(blobId: string): Promise<string | null> {
-  try {
-    const blob = await getBlob(blobId);
-    if (!blob) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 export interface ReverseEngineerResult {
   notes: Record<string, string>;
   model: string;
@@ -94,7 +74,7 @@ export async function reverseEngineerI2V(
   existingNotes?: Record<string, string>,
   preferenceProfile?: PreferenceProfile,
 ): Promise<ReverseEngineerResult> {
-  const imageBase64 = await imageToBase64(blobId);
+  const imageBase64 = await blobToBase64(blobId);
   if (!imageBase64) throw new Error('Could not load image data');
 
   const filledNotes = existingNotes
@@ -219,7 +199,7 @@ export async function reverseEngineerEdit(
   existingNotes?: Record<string, string>,
   preferenceProfile?: PreferenceProfile,
 ): Promise<ReverseEngineerResult> {
-  const imageBase64 = await imageToBase64(blobId);
+  const imageBase64 = await blobToBase64(blobId);
   if (!imageBase64) throw new Error('Could not load image data');
 
   const filledNotes = existingNotes

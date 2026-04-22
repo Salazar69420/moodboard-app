@@ -79,3 +79,21 @@ export function onBlobInvalidated(fn: (blobId: string) => void): () => void {
   invalidationListeners.add(fn);
   return () => invalidationListeners.delete(fn);
 }
+
+export async function blobToBase64(blobId: string): Promise<string | null> {
+  try {
+    const blob = await getBlob(blobId);
+    if (!blob) return null;
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        resolve(result.split(',')[1]);
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
