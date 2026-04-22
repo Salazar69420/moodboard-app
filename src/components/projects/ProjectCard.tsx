@@ -7,7 +7,7 @@ import { TypeBadge } from '../shared/TypeBadge';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { exportProject } from '../../utils/export-import';
 
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, index = 0 }: { project: Project; index?: number }) {
   const [showDelete, setShowDelete] = useState(false);
   const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
   const deleteProject = useProjectStore((s) => s.deleteProject);
@@ -21,79 +21,128 @@ export function ProjectCard({ project }: { project: Project }) {
   };
 
   const timeAgo = getTimeAgo(project.updatedAt);
+  const delay = Math.min(index * 50, 400);
 
   return (
     <>
       <div
-        className="group relative bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden cursor-pointer hover:border-[#444] transition-all hover:shadow-lg hover:shadow-black/20"
+        className="project-card"
+        style={{ '--card-delay': `${delay}ms` } as React.CSSProperties}
         onClick={() => setCurrentProject(project.id)}
       >
-        {/* Thumbnail */}
-        <div className="aspect-video bg-[#111] overflow-hidden">
+        {/* ── Thumbnail ── */}
+        <div
+          style={{
+            position: 'relative',
+            aspectRatio: '16 / 9',
+            overflow: 'hidden',
+            background: 'rgba(8, 9, 16, 0.80)',
+            borderRadius: '14px 14px 0 0',
+          }}
+        >
           {thumbnailUrl ? (
             <img
               src={thumbnailUrl}
               alt={project.name}
-              className="w-full h-full object-cover"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                transition: 'transform 400ms var(--spring-smooth)',
+              }}
+              className="card-thumb-img"
               draggable={false}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#333]">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'rgba(255,255,255,0.10)',
+              }}
+            >
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <path d="M21 15l-5-5L5 21" />
               </svg>
             </div>
           )}
+
+          {/* Hover overlay */}
+          <div className="thumb-overlay" />
         </div>
 
-        {/* Info */}
-        <div className="p-3">
-          <h3 className="text-sm font-medium text-[#e5e5e5] truncate mb-1.5">{project.name}</h3>
-          <div className="flex items-center justify-between">
+        {/* ── Info ── */}
+        <div style={{ padding: '11px 14px 13px' }}>
+          <h3
+            style={{
+              fontSize: '13px',
+              fontWeight: 600,
+              color: 'var(--color-text-primary)',
+              marginBottom: '7px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+              letterSpacing: '-0.01em',
+            }}
+          >
+            {project.name}
+          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
             <TypeBadge type={project.type} size="xs" />
-            <span className="text-[10px] text-[#666]">
-              {project.imageCount} {project.imageCount === 1 ? 'image' : 'images'} · {timeAgo}
+            <span
+              style={{
+                fontSize: '10px',
+                color: 'var(--color-text-secondary)',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {project.imageCount} {project.imageCount === 1 ? 'img' : 'imgs'} · {timeAgo}
             </span>
           </div>
         </div>
 
-        {/* Export and Delete buttons container */}
-        <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          {/* Export button */}
+        {/* ── Action buttons ── */}
+        <div
+          className="card-actions"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
+            className="card-action-btn export"
+            title="Export project"
             onClick={async (e) => {
               e.stopPropagation();
               try {
-                showToast('Exporting project...');
+                showToast('Exporting project…');
                 await exportProject(project.id);
-                showToast('Project exported successfully');
+                showToast('Project exported');
               } catch (err) {
                 console.error(err);
                 showToast('Failed to export project');
               }
             }}
-            className="bg-black/60 hover:bg-blue-500/30 text-[#888] hover:text-blue-400 rounded-lg p-1.5 transition-all"
-            title="Export Project"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
           </button>
 
-          {/* Delete button */}
           <button
+            className="card-action-btn danger"
+            title="Delete project"
             onClick={(e) => {
               e.stopPropagation();
               setShowDelete(true);
             }}
-            className="bg-black/60 hover:bg-red-500/30 text-[#888] hover:text-red-400 rounded-lg p-1.5 transition-all"
-            title="Delete Project"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
