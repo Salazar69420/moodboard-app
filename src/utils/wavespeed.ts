@@ -1,6 +1,7 @@
 const EDIT_URL = 'https://api.wavespeed.ai/api/v3/google/nano-banana-2/edit';
 const TEXT_TO_IMAGE_URL = 'https://api.wavespeed.ai/api/v3/google/nano-banana-2/text-to-image';
-const I2V_URL = 'https://api.wavespeed.ai/api/v3/bytedance/seedance-2.0-fast/image-to-video';
+// WaveSpeed appends -fast as variant suffix for Seedance fast
+const I2V_URL = 'https://api.wavespeed.ai/api/v3/bytedance/seedance-2.0-fast/image-to-video-fast';
 const POLL_URL = 'https://api.wavespeed.ai/api/v3/predictions';
 const POLL_INTERVAL_MS = 1500;
 const TIMEOUT_MS = 180_000; // 3 min for video
@@ -86,7 +87,7 @@ export async function generateImageFromText(
     piKey: string,
     prompt: string,
     aspectRatio: string = '16:9',
-    resolution: string = '1k',
+    resolution: '1K' | '2K' | '4K' = '1K',
 ): Promise<WavespeedResult> {
     if (!piKey) throw new Error('Pi Key not set — add it in Settings');
     const taskId = await submitJob(piKey, TEXT_TO_IMAGE_URL, {
@@ -103,24 +104,29 @@ export async function generateImageFromText(
 }
 
 /**
- * Image-to-video via Seedance 2.0 Fast (bytedance/seedance-2.0-fast/image-to-video).
- * imageData can be a URL or a base64 data URI.
+ * Image-to-video via Seedance 2.0 Fast.
+ * WaveSpeed param: image_url (hosted URL or base64 data URI).
  */
 export async function generateVideoWithSeedance(
     piKey: string,
     prompt: string,
     imageData: string,
-    duration: 5 | 10 = 5,
-    resolution: '480p' | '720p' = '720p',
+    duration: 5 | 10 | 15 = 5,
+    resolution: '720p' | '1080p' = '720p',
+    generateAudio: boolean = false,
+    endImageData?: string,
 ): Promise<VideoResult> {
     if (!piKey) throw new Error('Pi Key not set — add it in Settings');
-    const taskId = await submitJob(piKey, I2V_URL, {
+    const body: Record<string, unknown> = {
         prompt,
-        image: imageData,
+        image_url: imageData,
         duration,
         resolution,
+        generate_audio: generateAudio,
         enable_sync_mode: false,
-    });
+    };
+    if (endImageData) body.end_image_url = endImageData;
+    const taskId = await submitJob(piKey, I2V_URL, body);
     const outputs = await pollUntilDone(piKey, taskId);
     if (!outputs[0]) throw new Error('Video generation completed but no output URL');
     return { videoUrl: outputs[0], taskId };

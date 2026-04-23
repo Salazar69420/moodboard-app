@@ -17,11 +17,12 @@ interface VideoGenerationPanelProps {
 const DURATION_OPTIONS = [
     { value: 5 as const, label: '5s' },
     { value: 10 as const, label: '10s' },
+    { value: 15 as const, label: '15s' },
 ];
 
 const RESOLUTION_OPTIONS = [
-    { value: '480p' as const, label: '480p' },
     { value: '720p' as const, label: '720p' },
+    { value: '1080p' as const, label: '1080p' },
 ];
 
 const CAMERA_PRESETS = [
@@ -48,8 +49,9 @@ export function VideoGenerationPanel({ image, onClose }: VideoGenerationPanelPro
         const cameraNote = categoryNotes.find(n => n.imageId === image.id && n.categoryId === 'camera');
         return cameraNote?.text?.trim() || '';
     });
-    const [duration, setDuration] = useState<5 | 10>(5);
-    const [resolution, setResolution] = useState<'480p' | '720p'>('720p');
+    const [duration, setDuration] = useState<5 | 10 | 15>(5);
+    const [resolution, setResolution] = useState<'720p' | '1080p'>('720p');
+    const [generateAudio, setGenerateAudio] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
     const [status, setStatus] = useState('');
     const [previewUrl, setPreviewUrl] = useState(image.generatedVideoUrl || '');
@@ -80,6 +82,7 @@ export function VideoGenerationPanel({ image, onClose }: VideoGenerationPanelPro
                 imageData,
                 duration,
                 resolution,
+                generateAudio,
             );
             setPreviewUrl(result.videoUrl);
             await updateImageFields(image.id, {
@@ -283,6 +286,38 @@ export function VideoGenerationPanel({ image, onClose }: VideoGenerationPanelPro
                             ))}
                         </div>
                     </div>
+                </div>
+
+                {/* Audio toggle */}
+                <div style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                    padding: '7px 10px', borderRadius: 7,
+                    background: 'rgba(255,255,255,0.025)',
+                    border: '1px solid rgba(255,255,255,0.06)',
+                }}>
+                    <div>
+                        <div style={{ fontSize: 11, color: '#c0c0c0', fontFamily: "'Inter', system-ui, sans-serif", fontWeight: 500 }}>
+                            Generate Audio
+                        </div>
+                        <div style={{ fontSize: 9, color: '#555', fontFamily: "'Inter', system-ui, sans-serif" }}>
+                            Native AI audio sync (Seedance 2.0)
+                        </div>
+                    </div>
+                    <button
+                        onClick={() => setGenerateAudio(v => !v)}
+                        style={{
+                            width: 32, height: 18, borderRadius: 9, border: 'none',
+                            background: generateAudio ? '#a855f7' : 'rgba(255,255,255,0.1)',
+                            cursor: 'pointer', position: 'relative', flexShrink: 0,
+                            transition: 'background 0.2s ease', marginLeft: 12,
+                        }}
+                    >
+                        <span style={{
+                            position: 'absolute', top: 2, left: generateAudio ? 15 : 2,
+                            width: 14, height: 14, borderRadius: '50%',
+                            background: '#fff', transition: 'left 0.2s ease',
+                        }} />
+                    </button>
                 </div>
 
                 {/* Generate button */}

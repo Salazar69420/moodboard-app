@@ -18,8 +18,9 @@ const ASPECT_RATIOS = [
 ];
 
 const RESOLUTIONS = [
-    { value: '0.5k', label: '0.5K', desc: 'Fast' },
-    { value: '1k', label: '1K', desc: 'Standard' },
+    { value: '1K', label: '1K', desc: 'Standard' },
+    { value: '2K', label: '2K', desc: 'High quality' },
+    { value: '4K', label: '4K', desc: 'Ultra' },
 ];
 
 const STYLE_PRESETS = [
@@ -40,7 +41,7 @@ export function TextToImagePanel({ onClose }: TextToImagePanelProps) {
 
     const [prompt, setPrompt] = useState('');
     const [aspectRatio, setAspectRatio] = useState('16:9');
-    const [resolution, setResolution] = useState('1k');
+    const [resolution, setResolution] = useState<'1K' | '2K' | '4K'>('1K');
     const [isGenerating, setIsGenerating] = useState(false);
     const [generatedUrl, setGeneratedUrl] = useState('');
     const [addedCount, setAddedCount] = useState(0);
@@ -70,7 +71,7 @@ export function TextToImagePanel({ onClose }: TextToImagePanelProps) {
                 wavespeedApiKey,
                 prompt.trim(),
                 aspectRatio,
-                resolution,
+                resolution as '1K' | '2K' | '4K',
             );
             setGeneratedUrl(result.imageUrl);
             showToast('Image generated!');
