@@ -576,6 +576,36 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
           />
         )}
 
+        {/* Cinematic aspect ratio letterbox overlay */}
+        {image.cinematicAspectRatio && (() => {
+          const ratioMap: Record<string, number> = {
+            '16:9': 16/9, '2.39:1': 2.39, '4:3': 4/3, '1:1': 1, '9:16': 9/16,
+          };
+          const targetRatio = ratioMap[image.cinematicAspectRatio];
+          const currentRatio = displayW / displayH;
+          if (!targetRatio || targetRatio >= currentRatio) return null;
+          const barH = ((1 - targetRatio / currentRatio) / 2) * 100;
+          return (
+            <>
+              <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0,
+                height: `${barH}%`, background: 'rgba(0,0,0,0.82)', zIndex: 1, pointerEvents: 'none',
+              }} />
+              <div style={{
+                position: 'absolute', bottom: 0, left: 0, right: 0,
+                height: `${barH}%`, background: 'rgba(0,0,0,0.82)', zIndex: 1, pointerEvents: 'none',
+              }} />
+              <div style={{
+                position: 'absolute', top: `${barH}%`, right: 6, zIndex: 2, pointerEvents: 'none',
+                fontSize: 8, fontFamily: "'JetBrains Mono', monospace",
+                color: 'rgba(255,255,255,0.35)',
+              }}>
+                {image.cinematicAspectRatio}
+              </div>
+            </>
+          );
+        })()}
+
         {/* Hover/touch overlay */}
         {!isConnectMode && (
           <div

@@ -34,7 +34,10 @@ export interface BoardImage {
   shotOrder?: number;   // ordering in shot sequence panel
   evaluation?: 'accepted' | 'rejected' | null; // user rating
   evalCritique?: string; // user-written rejection note
-  isGenerating?: boolean; // true while WaveSpeed generation is in progress
+  isGenerating?: boolean; // true while WaveSpeed image generation is in progress
+  isGeneratingVideo?: boolean; // true while Seedance video generation is in progress
+  generatedVideoUrl?: string; // URL of generated video from Seedance
+  cinematicAspectRatio?: '16:9' | '2.39:1' | '4:3' | '1:1' | '9:16'; // cinematic framing overlay
 }
 
 export interface ImageBlob {
