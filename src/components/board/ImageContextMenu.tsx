@@ -33,8 +33,6 @@ export function ImageContextMenu() {
   const apiKey = useSettingsStore((s) => s.apiKey);
   const model = useSettingsStore((s) => s.model);
   const godModeNodes = useBoardStore((s) => s.godModeNodes);
-  const addCategoryNoteAction = useBoardStore((s) => s.addCategoryNote);
-  const addEditNoteAction = useBoardStore((s) => s.addEditNote);
 
   const [showNoteSubmenu, setShowNoteSubmenu] = useState(false);
   const [showMoveSubmenu, setShowMoveSubmenu] = useState(false);
@@ -53,13 +51,12 @@ export function ImageContextMenu() {
       setActiveSection('i2v');
       return;
     }
-    const handleClick = () => hideContextMenu();
-    const handleCtx = () => hideContextMenu();
-    window.addEventListener('click', handleClick);
-    window.addEventListener('contextmenu', handleCtx);
+    const handleClose = () => hideContextMenu();
+    window.addEventListener('click', handleClose);
+    window.addEventListener('contextmenu', handleClose);
     return () => {
-      window.removeEventListener('click', handleClick);
-      window.removeEventListener('contextmenu', handleCtx);
+      window.removeEventListener('click', handleClose);
+      window.removeEventListener('contextmenu', handleClose);
     };
   }, [contextMenu.visible, hideContextMenu]);
 
@@ -736,7 +733,7 @@ export function ImageContextMenu() {
                       const text = result.notes[cat.id] || '';
                       if (text) {
                         const noteX = image.x + displayW + 30;
-                        const noteId = await addCategoryNoteAction(currentProjectId, image.id, cat.id, noteX, noteY);
+                        const noteId = await addCategoryNote(currentProjectId, image.id, cat.id, noteX, noteY);
                         const updateCategoryNote = useBoardStore.getState().updateCategoryNote;
                         await updateCategoryNote(noteId, { text });
                         noteY += 130;
@@ -782,7 +779,7 @@ export function ImageContextMenu() {
                       const text = result.notes[cat.id] || '';
                       if (text) {
                         const noteX = image.x + displayW + 30;
-                        const noteId = await addEditNoteAction(currentProjectId, image.id, cat.id, noteX, noteY);
+                        const noteId = await addEditNote(currentProjectId, image.id, cat.id, noteX, noteY);
                         const updateEditNote = useBoardStore.getState().updateEditNote;
                         await updateEditNote(noteId, { text });
                         noteY += 130;

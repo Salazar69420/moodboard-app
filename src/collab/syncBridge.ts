@@ -355,6 +355,14 @@ function hasNodeChanged(prev: any, current: any): boolean {
     return false;
 }
 
+function normalizeNode(node: any): any {
+    const copy = { ...node };
+    if ('isMinimized' in copy || 'checkedPrompts' in copy) {
+        copy.isMinimized = copy.isMinimized ?? false;
+    }
+    return copy;
+}
+
 function syncArrayToYMap<T extends { id: string }>(
     prev: T[], current: T[], map: any
 ) {
@@ -364,26 +372,11 @@ function syncArrayToYMap<T extends { id: string }>(
 
     for (const item of current) {
         if (!prevIds.has(item.id)) {
-            const copy: any = { ...item };
-            if ('isMinimized' in copy || 'checkedPrompts' in copy) {
-                copy.isMinimized = copy.isMinimized ?? false;
-            }
-            map.set(item.id, copy);
+            map.set(item.id, normalizeNode(item));
         } else {
             const prevItem = prev.find(x => x.id === item.id);
-            if (prevItem) {
-                const copyItem: any = { ...item };
-                if ('isMinimized' in copyItem || 'checkedPrompts' in copyItem) {
-                    copyItem.isMinimized = copyItem.isMinimized ?? false;
-                }
-                const copyPrev: any = { ...prevItem };
-                if ('isMinimized' in copyPrev || 'checkedPrompts' in copyPrev) {
-                    copyPrev.isMinimized = copyPrev.isMinimized ?? false;
-                }
-
-                if (hasNodeChanged(copyPrev, copyItem)) {
-                    map.set(item.id, copyItem);
-                }
+            if (prevItem && hasNodeChanged(normalizeNode(prevItem), normalizeNode(item))) {
+                map.set(item.id, normalizeNode(item));
             }
         }
     }

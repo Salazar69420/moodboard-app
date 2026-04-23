@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useSettingsStore, DEFAULT_MODELS } from '../../stores/useSettingsStore';
+
+const SAVE_FEEDBACK_MS = 1500;
+const ADDED_FEEDBACK_MS = 1200;
 import type { ModelEntry } from '../../stores/useSettingsStore';
 import { getLogs } from '../../utils/logger';
 
@@ -30,7 +33,7 @@ export function SettingsModal() {
     const handleSave = () => {
         setApiKey(localKey.trim());
         setSaved(true);
-        setTimeout(() => setSaved(false), 1500);
+        setTimeout(() => setSaved(false), SAVE_FEEDBACK_MS);
     };
 
     const handleSaveOpenAi = () => {
@@ -51,7 +54,7 @@ export function SettingsModal() {
         addCustomModel(trimmed);
         setJustAdded(trimmed);
         setCustomInput('');
-        setTimeout(() => setJustAdded(null), 1200);
+        setTimeout(() => setJustAdded(null), ADDED_FEEDBACK_MS);
     };
 
     const allModels: ModelEntry[] = [...DEFAULT_MODELS, ...customModels];
