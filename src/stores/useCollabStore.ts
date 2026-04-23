@@ -78,7 +78,7 @@ function getRandomColor(): string {
 
 function getStoredName(): string {
     try {
-        return localStorage.getItem('collab-name') || '';
+        return localStorage.getItem('collab-name') ?? '';
     } catch { return ''; }
 }
 

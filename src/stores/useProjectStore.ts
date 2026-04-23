@@ -17,7 +17,7 @@ interface ProjectStore {
   updateThumbnail: (projectId: string, blobId: string | null) => void;
 }
 
-export const useProjectStore = create<ProjectStore>((set) => ({
+export const useProjectStore = create<ProjectStore>((set, get) => ({
   projects: [],
   currentProjectId: null,
   isLoaded: false,
@@ -48,8 +48,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
         p.id === id ? { ...p, name, updatedAt } : p
       ),
     }));
-    const store = useProjectStore.getState();
-    const project = store.projects.find((p) => p.id === id);
+    const project = get().projects.find((p) => p.id === id);
     if (project) await dbOps.updateProject(project);
   },
 
@@ -63,7 +62,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
           : p
       ),
     }));
-    const project = useProjectStore.getState().projects.find((p) => p.id === projectId);
+    const project = get().projects.find((p) => p.id === projectId);
     if (project) dbOps.updateProject(project);
   },
 
@@ -75,7 +74,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
           : p
       ),
     }));
-    const project = useProjectStore.getState().projects.find((p) => p.id === projectId);
+    const project = get().projects.find((p) => p.id === projectId);
     if (project) dbOps.updateProject(project);
   },
 
@@ -85,7 +84,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
         p.id === projectId ? { ...p, thumbnailBlobId: blobId } : p
       ),
     }));
-    const project = useProjectStore.getState().projects.find((p) => p.id === projectId);
+    const project = get().projects.find((p) => p.id === projectId);
     if (project) dbOps.updateProject(project);
   },
 }));
