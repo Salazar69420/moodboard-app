@@ -370,7 +370,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const sourceNote = get().categoryNotes.find(n => n.id === noteId);
         if (!sourceNote) return { success: false };
 
-        // Check for conflict
         const existing = get().categoryNotes.find(
             n => n.imageId === targetImageId && n.categoryId === sourceNote.categoryId
         );
@@ -382,7 +381,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const db = await getDB();
 
         if (existing && overwrite) {
-            // Overwrite the existing note's content
             const updated = {
                 ...existing,
                 text: sourceNote.text,
@@ -395,7 +393,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             return { success: true };
         }
 
-        // Create new duplicate
         const id = nanoid();
         const newNote: CategoryNote = {
             id,
@@ -419,7 +416,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const sourceNote = get().editNotes.find(n => n.id === noteId);
         if (!sourceNote) return { success: false };
 
-        // Check for conflict
         const existing = get().editNotes.find(
             n => n.imageId === targetImageId && n.categoryId === sourceNote.categoryId
         );
@@ -509,7 +505,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const db = await getDB();
         const node = await db.get('promptNodes', id);
         if (node) {
-            // Push current version into history (keep max 3)
             const currentVersion = {
                 text: node.text,
                 model: node.model,
@@ -537,7 +532,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const node = await db.get('promptNodes', id);
         if (node && node.history && node.history[versionIndex]) {
             const version = node.history[versionIndex];
-            // Push current into history in place of restored version
             const currentVersion = {
                 text: node.text,
                 model: node.model,
@@ -725,22 +719,18 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
         const db = await getDB();
         const state = get();
 
-        // Move category notes
         for (const note of state.categoryNotes.filter(n => n.imageId === imageId)) {
             const updated = { ...note, projectId: targetProjectId };
             await db.put('categoryNotes', updated);
         }
-        // Move edit notes
         for (const note of state.editNotes.filter(n => n.imageId === imageId)) {
             const updated = { ...note, projectId: targetProjectId };
             await db.put('editNotes', updated);
         }
-        // Move prompt nodes
         for (const node of state.promptNodes.filter(n => n.imageId === imageId)) {
             const updated = { ...node, projectId: targetProjectId };
             await db.put('promptNodes', updated);
         }
-        // Remove connections involving this image
         const relatedConns = state.connections.filter(
             c => c.fromId === imageId || c.toId === imageId
         );
@@ -748,7 +738,6 @@ export const useBoardStore = create<BoardStore>((set, get) => ({
             await db.delete('connections', conn.id);
         }
 
-        // Update in-memory state
         set(s => ({
             categoryNotes: s.categoryNotes.filter(n => n.imageId !== imageId),
             editNotes: s.editNotes.filter(n => n.imageId !== imageId),

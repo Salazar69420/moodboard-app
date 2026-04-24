@@ -82,9 +82,9 @@ export interface ShotCategory {
   label: string;
   color: string;         // accent hex
   bg: string;            // card background
-  border: string;        // border color
+  border: string;
   icon: string;          // emoji icon
-  placeholder: string;   // textarea hint text
+  placeholder: string;
   prompts: string[];     // checklist hints shown inside the note
 }
 
@@ -334,15 +334,15 @@ export const EDIT_CATEGORIES: EditCategory[] = [
 export interface CategoryNote {
   id: string;
   projectId: string;
-  imageId: string;          // parent image node
+  imageId: string;
   categoryId: ShotCategoryId;
   text: string;
   x: number;
   y: number;
   width: number;
   height: number;
-  checkedPrompts: string[]; // which prompt hints are checked off
-  isMinimized?: boolean;    // minimize/maximize state
+  checkedPrompts: string[];
+  isMinimized?: boolean;
 }
 
 export interface EditNote {
@@ -371,8 +371,8 @@ export interface PromptNode {
   id: string;
   projectId: string;
   imageId: string;          // parent image (for tether line)
-  text: string;             // the generated prompt text
-  model: string;            // model that generated it
+  text: string;
+  model: string;
   promptType: 'i2v' | 'edit';
   x: number;
   y: number;
@@ -380,7 +380,7 @@ export interface PromptNode {
   isMinimized: boolean;
   createdAt: number;
   history?: PromptVersion[]; // last 3 versions (most recent first)
-  evalResult?: EvalResult;   // self-evaluation result
+  evalResult?: EvalResult;
   retryCount?: number;       // auto-retry counter (max 2)
 }
 
@@ -390,7 +390,7 @@ export interface SceneGroup {
   id: string;
   projectId: string;
   name: string;
-  imageIds: string[];       // images in this scene
+  imageIds: string[];
   isCollapsed: boolean;
   x: number;
   y: number;
