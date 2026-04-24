@@ -25,34 +25,51 @@ export function ProjectListPage() {
       console.error(err);
       showToast('Failed to import project');
     }
-    // reset input
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
-    <div className="h-full flex flex-col" style={{ background: '#07080e' }}>
-      {/* Header */}
-      <div
+    <div className="h-full flex flex-col aurora-bg" style={{ position: 'relative', overflow: 'hidden' }}>
+
+      {/* ── Header ── */}
+      <header
+        className="glass-toolbar"
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '16px 24px',
-          background: 'rgba(8,9,16,0.88)',
-          backdropFilter: 'blur(24px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+          padding: '14px 28px',
+          flexShrink: 0,
+          zIndex: 10,
           borderBottom: '1px solid rgba(255,255,255,0.06)',
+          borderRadius: 0,
         }}
       >
-        <div>
-          <h1 style={{ fontSize: '16px', fontWeight: 700, color: '#e2e4f0', letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace" }}>
-            AIM MEDIA MOOD BOARD
-          </h1>
-          <p style={{ fontSize: '11px', color: '#555a70', marginTop: '2px' }}>
-            AI Video Generation Assistant
-          </p>
+        {/* Brand */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="logo-mark">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+          </div>
+          <div>
+            <h1 style={{
+              fontSize: 16,
+              fontWeight: 700,
+              color: 'var(--color-text-primary)',
+              letterSpacing: '0.01em',
+              lineHeight: 1.2,
+            }}>
+              AIM Moodboard
+            </h1>
+            <p style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 1, letterSpacing: '0.02em' }}>
+              AI Video Generation Studio
+            </p>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
+
+        {/* Actions */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <input
             type="file"
             accept=".json"
@@ -61,29 +78,10 @@ export function ProjectListPage() {
             onChange={handleImport}
           />
           <button
+            className="btn-ghost"
             onClick={() => fileInputRef.current?.click()}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '8px 16px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: '#fff',
-              fontSize: '13px',
-              fontWeight: 500,
-              borderRadius: '10px',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.background = 'rgba(255, 255, 255, 0.1)';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.background = 'rgba(255, 255, 255, 0.05)';
-            }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="17 8 12 3 7 8" />
               <line x1="12" y1="3" x2="12" y2="15" />
@@ -91,31 +89,8 @@ export function ProjectListPage() {
             Import
           </button>
           <button
+            className="btn-primary"
             onClick={() => setCreatingProject(true)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '8px 16px',
-              background: 'rgba(99, 102, 241, 0.18)',
-              border: '1px solid rgba(99, 102, 241, 0.35)',
-              color: '#a5b4fc',
-              fontSize: '13px',
-              fontWeight: 500,
-              borderRadius: '10px',
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.background = 'rgba(99, 102, 241, 0.28)';
-              (e.currentTarget as HTMLElement).style.borderColor = 'rgba(99, 102, 241, 0.5)';
-              (e.currentTarget as HTMLElement).style.color = '#c7d2fe';
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.background = 'rgba(99, 102, 241, 0.18)';
-              (e.currentTarget as HTMLElement).style.borderColor = 'rgba(99, 102, 241, 0.35)';
-              (e.currentTarget as HTMLElement).style.color = '#a5b4fc';
-            }}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M12 5v14M5 12h14" />
@@ -123,54 +98,117 @@ export function ProjectListPage() {
             New Project
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Project grid */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+      {/* ── Content ── */}
+      <main style={{ flex: 1, overflowY: 'auto', padding: '32px 28px' }}>
         {projects.length === 0 ? (
-          <div style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            justifyContent: 'center', height: '100%', textAlign: 'center',
-          }}>
-            <div style={{ color: '#2a2d3e', marginBottom: '16px' }}>
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.8">
-                <rect x="3" y="3" width="18" height="18" rx="3" />
-                <path d="M12 8v8M8 12h8" />
-              </svg>
-            </div>
-            <h2 style={{ fontSize: '16px', fontWeight: 500, color: '#474d62', marginBottom: '6px' }}>No projects yet</h2>
-            <p style={{ fontSize: '13px', color: '#373c50', marginBottom: '20px' }}>
-              Create a project to start organizing your AI generations
-            </p>
-            <button
-              onClick={() => setCreatingProject(true)}
-              style={{
-                padding: '9px 20px',
-                background: 'rgba(99, 102, 241, 0.18)',
-                border: '1px solid rgba(99, 102, 241, 0.35)',
-                color: '#a5b4fc',
-                fontSize: '13px',
-                fontWeight: 500,
-                borderRadius: '10px',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(99, 102, 241, 0.28)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(99, 102, 241, 0.18)'; }}
-            >
-              Create your first project
-            </button>
-          </div>
+          <EmptyState onCreateProject={() => setCreatingProject(true)} />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
-            ))}
-          </div>
+          <>
+            {/* Section label */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 20,
+            }}>
+              <p style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: 'var(--color-text-muted)',
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                fontFamily: "'JetBrains Mono', monospace",
+              }}>
+                {projects.length} {projects.length === 1 ? 'Project' : 'Projects'}
+              </p>
+            </div>
+
+            <div
+              className="stagger-children"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: 16,
+              }}
+            >
+              {projects.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </div>
+          </>
         )}
-      </div>
+      </main>
 
       {isCreatingProject && <NewProjectDialog />}
+    </div>
+  );
+}
+
+function EmptyState({ onCreateProject }: { onCreateProject: () => void }) {
+  return (
+    <div
+      className="liquid-enter"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: 'calc(100vh - 140px)',
+        textAlign: 'center',
+        padding: '0 24px',
+      }}
+    >
+      {/* Icon */}
+      <div style={{
+        width: 72,
+        height: 72,
+        borderRadius: 22,
+        background: 'rgba(255,255,255,0.04)',
+        border: '1px solid rgba(255,255,255,0.09)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 24,
+        backdropFilter: 'blur(10px)',
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
+      }}>
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="M21 15l-5-5L5 21" />
+        </svg>
+      </div>
+
+      <h2 style={{
+        fontSize: 20,
+        fontWeight: 700,
+        color: 'var(--color-text-primary)',
+        marginBottom: 8,
+        letterSpacing: '-0.01em',
+      }}>
+        No projects yet
+      </h2>
+      <p style={{
+        fontSize: 14,
+        color: 'var(--color-text-secondary)',
+        marginBottom: 28,
+        maxWidth: 320,
+        lineHeight: 1.6,
+      }}>
+        Create your first project to start organizing your AI video generations and mood boards.
+      </p>
+      <button
+        className="btn-primary"
+        onClick={onCreateProject}
+        style={{ padding: '12px 28px', fontSize: 15 }}
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Create First Project
+      </button>
     </div>
   );
 }

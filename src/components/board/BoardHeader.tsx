@@ -18,7 +18,7 @@ function ImageCount({ fallbackCount }: { fallbackCount: number }) {
   const isLoaded = useImageStore((s) => s.isLoaded);
   const count = isLoaded ? loadedImages.length : fallbackCount;
   return (
-    <span className="text-[10px] text-[#555] ml-auto">
+    <span style={{ fontSize: 11, color: 'var(--color-text-muted)', marginLeft: 'auto', whiteSpace: 'nowrap' }}>
       {count} {count === 1 ? 'image' : 'images'}
     </span>
   );
@@ -59,8 +59,6 @@ export function BoardHeader() {
   const [isArranging, setIsArranging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Double-tap detection for touch rename
   const lastTapRef = useRef<number>(0);
 
   useEffect(() => {
@@ -84,28 +82,23 @@ export function BoardHeader() {
 
   const commitEdit = () => {
     const trimmed = editName.trim();
-    if (trimmed && trimmed !== project.name) {
-      renameProject(project.id, trimmed);
-    }
+    if (trimmed && trimmed !== project.name) renameProject(project.id, trimmed);
     setIsEditing(false);
   };
 
   const handleTitleTap = () => {
     if (!IS_TOUCH) return;
     const now = Date.now();
-    if (now - lastTapRef.current < 400) {
-      // Double-tap
-      startEditing();
-    }
+    if (now - lastTapRef.current < 400) startEditing();
     lastTapRef.current = now;
   };
 
   const hasNotes = categoryNotes.length > 0 || editNotes.length > 0;
   const hasActiveGodNode = godModeNodes.some(g => g.isEnabled);
+  const hasDocContent = documentNodes.some(d => d.content.trim());
 
   const handleAddGodNode = async () => {
     if (!currentProjectId) return;
-    // Place in a sensible default spot on canvas
     await addGodModeNode(currentProjectId, 120, 120);
   };
 
@@ -121,31 +114,22 @@ export function BoardHeader() {
     setTimeout(() => setIsArranging(false), 600);
   };
 
-  // Auto Layout (F3)
   const [isAutoLayouting, setIsAutoLayouting] = useState(false);
   const handleAutoLayout = () => {
     if (images.length === 0 || isAutoLayouting) return;
     setIsAutoLayouting(true);
     const result = computeAutoLayout(images, categoryNotes, editNotes, promptNodes, boardMode);
-    // Apply positions
     for (const pos of result.images) {
       useImageStore.getState().updatePosition(pos.id, pos.x, pos.y);
       useImageStore.getState().persistPosition(pos.id);
     }
-    for (const pos of result.categoryNotes) {
-      useBoardStore.getState().updateCategoryNote(pos.id, { x: pos.x, y: pos.y });
-    }
-    for (const pos of result.editNotes) {
-      useBoardStore.getState().updateEditNote(pos.id, { x: pos.x, y: pos.y });
-    }
-    for (const pos of result.promptNodes) {
-      useBoardStore.getState().updatePromptNode(pos.id, { x: pos.x, y: pos.y });
-    }
+    for (const pos of result.categoryNotes) useBoardStore.getState().updateCategoryNote(pos.id, { x: pos.x, y: pos.y });
+    for (const pos of result.editNotes) useBoardStore.getState().updateEditNote(pos.id, { x: pos.x, y: pos.y });
+    for (const pos of result.promptNodes) useBoardStore.getState().updatePromptNode(pos.id, { x: pos.x, y: pos.y });
     showToast('Auto layout applied');
     setTimeout(() => setIsAutoLayouting(false), 600);
   };
 
-  // Auto Name All (F6)
   const [isNamingAll, setIsNamingAll] = useState(false);
   const [showImportNotes, setShowImportNotes] = useState(false);
   const handleAutoNameAll = async () => {
@@ -162,9 +146,7 @@ export function BoardHeader() {
         useImageStore.getState().updateLabel(img.id, name);
         named++;
         showToast(`Named ${named}/${unnamed.length}...`);
-      } catch {
-        // Continue with next image
-      }
+      } catch { /* continue */ }
     }
     showToast(`${named} images named`);
     setIsNamingAll(false);
@@ -172,72 +154,46 @@ export function BoardHeader() {
 
   const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files && currentProjectId) {
-      await importImageFiles(files, currentProjectId, 200, 200);
-    }
-    // Reset so same file can be re-selected
+    if (files && currentProjectId) await importImageFiles(files, currentProjectId, 200, 200);
     e.target.value = '';
   };
 
   const handleCopyAllPrompts = () => {
-    if (promptNodes.length === 0) {
-      showToast('No generated prompts to copy');
-      return;
-    }
-    // Sort by shot order of parent images
+    if (promptNodes.length === 0) { showToast('No generated prompts to copy'); return; }
     const sorted = [...promptNodes].sort((a, b) => {
       const imgA = images.find(i => i.id === a.imageId);
       const imgB = images.find(i => i.id === b.imageId);
       return (imgA?.shotOrder ?? 0) - (imgB?.shotOrder ?? 0);
     });
-
     const text = sorted.map((p, i) => `${i + 1}. ${p.text}`).join('\n\n');
-    navigator.clipboard.writeText(text).then(() => {
-      showToast(`${sorted.length} prompt(s) copied`);
-    }).catch(() => {
-      showToast('Failed to copy');
-    });
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(`${sorted.length} prompt(s) copied`))
+      .catch(() => showToast('Failed to copy'));
   };
 
   return (
     <div
-      className="flex items-center gap-3 px-4 py-2.5 shrink-0 z-10"
+      className="flex items-center gap-2 px-4 shrink-0 z-10 glass-toolbar"
       style={{
-        background: 'rgba(8,8,12,0.88)',
-        backdropFilter: 'blur(20px) saturate(180%)',
+        paddingTop: 8,
+        paddingBottom: 8,
         borderBottom: '1px solid rgba(255,255,255,0.055)',
-        boxShadow: '0 1px 0 rgba(255,255,255,0.04)',
+        borderRadius: 0,
+        gap: 8,
       }}
     >
+      {/* Back button */}
       <button
         onClick={handleBack}
-        className="transition-colors"
-        style={{
-          color: '#666',
-          padding: IS_TOUCH ? '8px' : '5px',
-          borderRadius: '10px',
-          background: 'rgba(255,255,255,0.04)',
-          border: '1px solid rgba(255,255,255,0.07)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'all 0.15s ease',
-          touchAction: 'manipulation',
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.08)';
-          (e.currentTarget as HTMLElement).style.color = '#e5e5e5';
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)';
-          (e.currentTarget as HTMLElement).style.color = '#666';
-        }}
+        className="icon-btn"
+        title="Back to projects"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
       </button>
 
+      {/* Title */}
       {isEditing ? (
         <input
           ref={inputRef}
@@ -250,30 +206,37 @@ export function BoardHeader() {
           }}
           style={{
             background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(249,115,22,0.4)',
-            borderRadius: '8px',
-            padding: '3px 8px',
-            fontSize: '13px',
-            color: '#e5e5e5',
+            border: '1px solid rgba(249,115,22,0.45)',
+            borderRadius: 8,
+            padding: '4px 10px',
+            fontSize: 13,
+            color: 'var(--color-text-primary)',
             outline: 'none',
             backdropFilter: 'blur(8px)',
+            minWidth: 0,
+            maxWidth: 200,
+            boxShadow: '0 0 0 3px rgba(249,115,22,0.12)',
           }}
         />
       ) : (
         <h2
           style={{
-            fontSize: '13px',
+            fontSize: 13,
             fontWeight: 500,
             color: '#d0d0d0',
             cursor: 'pointer',
-            transition: 'color 0.15s ease',
+            transition: 'color var(--dur-fast) ease',
             WebkitUserSelect: 'none',
             userSelect: 'none',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            maxWidth: 160,
           }}
           onDoubleClick={startEditing}
           onClick={handleTitleTap}
-          onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = '#fff'}
-          onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = '#d0d0d0'}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--color-text-primary)'; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#d0d0d0'; }}
           title={IS_TOUCH ? 'Double-tap to rename' : 'Double-click to rename'}
         >
           {project.name}
@@ -281,10 +244,9 @@ export function BoardHeader() {
       )}
 
       <TypeBadge type={project.type} size="xs" />
-
       <ImageCount fallbackCount={project.imageCount} />
 
-      {/* Upload images button */}
+      {/* Upload */}
       <>
         <input
           ref={fileInputRef}
@@ -297,33 +259,11 @@ export function BoardHeader() {
         />
         <label
           htmlFor="board-image-upload"
+          className="icon-btn"
           title="Import images"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: IS_TOUCH ? '8px' : '5px',
-            borderRadius: '10px',
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(255,255,255,0.07)',
-            color: '#666',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            flexShrink: 0,
-            touchAction: 'manipulation',
-          }}
-          onMouseEnter={e => {
-            (e.currentTarget as HTMLElement).style.background = 'rgba(249,115,22,0.08)';
-            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(249,115,22,0.2)';
-            (e.currentTarget as HTMLElement).style.color = '#f97316';
-          }}
-          onMouseLeave={e => {
-            (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)';
-            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.07)';
-            (e.currentTarget as HTMLElement).style.color = '#666';
-          }}
+          style={{ cursor: 'pointer' }}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
@@ -331,17 +271,15 @@ export function BoardHeader() {
         </label>
       </>
 
-      {/* Auto-arrange button */}
+      {/* Auto-arrange */}
       {hasNotes && (
         <HeaderButton
           onClick={handleAutoArrange}
           disabled={isArranging}
-          title="Minimize & arrange all notes next to their images"
+          title="Arrange all notes next to their images"
           icon={
-            <svg
-              width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-              style={{ animation: isArranging ? 'spin 0.8s linear infinite' : 'none' }}
-            >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              style={{ animation: isArranging ? 'spin 0.8s linear infinite' : 'none' }}>
               <rect x="3" y="3" width="7" height="7" rx="1" />
               <rect x="14" y="3" width="7" height="7" rx="1" />
               <rect x="3" y="14" width="7" height="7" rx="1" />
@@ -353,7 +291,7 @@ export function BoardHeader() {
         />
       )}
 
-      {/* Shot Panel toggle */}
+      {/* Shot Panel */}
       <HeaderButton
         onClick={() => setShotPanelOpen(!isShotPanelOpen)}
         title="Shot sequence panel"
@@ -371,7 +309,7 @@ export function BoardHeader() {
         active={isShotPanelOpen}
       />
 
-      {/* Search button */}
+      {/* Search */}
       <HeaderButton
         onClick={() => setSearchOpen(!isSearchOpen)}
         title="Search (Cmd+F)"
@@ -385,7 +323,7 @@ export function BoardHeader() {
         active={isSearchOpen}
       />
 
-      {/* Copy all prompts */}
+      {/* Copy prompts */}
       {promptNodes.length > 0 && (
         <HeaderButton
           onClick={handleCopyAllPrompts}
@@ -401,7 +339,7 @@ export function BoardHeader() {
         />
       )}
 
-      {/* Auto Layout (F3) */}
+      {/* Auto Layout */}
       {images.length > 1 && (
         <HeaderButton
           onClick={handleAutoLayout}
@@ -421,7 +359,7 @@ export function BoardHeader() {
         />
       )}
 
-      {/* Note Display Mode Toggle (U2) */}
+      {/* Note display mode */}
       <HeaderButton
         onClick={() => setNoteDisplayMode(noteDisplayMode === 'canvas' ? 'sidebar' : 'canvas')}
         title={`Switch notes to ${noteDisplayMode === 'canvas' ? 'sidebar' : 'canvas'} (N)`}
@@ -442,7 +380,7 @@ export function BoardHeader() {
         active={noteDisplayMode === 'sidebar'}
       />
 
-      {/* Quiet Mode Toggle (U12) */}
+      {/* Quiet Mode */}
       <HeaderButton
         onClick={() => { toggleQuietMode(); showToast(isQuietMode ? 'Quiet mode off' : 'Quiet mode on'); }}
         title={`${isQuietMode ? 'Exit' : 'Enter'} quiet mode — hide all notes (Q)`}
@@ -457,7 +395,7 @@ export function BoardHeader() {
         active={isQuietMode}
       />
 
-      {/* Auto Name All (F6) */}
+      {/* Auto Name All */}
       {images.length > 0 && (
         <HeaderButton
           onClick={handleAutoNameAll}
@@ -475,10 +413,10 @@ export function BoardHeader() {
         />
       )}
 
-      {/* Import Notes button */}
+      {/* Import Notes */}
       <HeaderButton
         onClick={() => setShowImportNotes(true)}
-        title="Import individual note categories from another project"
+        title="Import note categories from another project"
         icon={
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
@@ -490,134 +428,45 @@ export function BoardHeader() {
         active={false}
       />
 
-      {/* God Mode button */}
+      {/* God Mode */}
       <button
         onClick={handleAddGodNode}
+        className={`header-btn ${hasActiveGodNode ? 'active-amber' : ''}`}
         title="Add God Mode node — injects rules into every prompt"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 5,
-          padding: IS_TOUCH ? '8px 10px' : '4px 10px',
-          borderRadius: '8px',
-          fontSize: '11px',
-          fontFamily: "'Inter', system-ui, sans-serif",
-          fontWeight: 500,
-          background: hasActiveGodNode ? 'rgba(251,191,36,0.15)' : 'rgba(255,255,255,0.04)',
-          border: `1px solid ${hasActiveGodNode ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.08)'}`,
-          color: hasActiveGodNode ? '#fbbf24' : '#888',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-          backdropFilter: 'blur(8px)',
-          touchAction: 'manipulation',
-          flexShrink: 0,
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(251,191,36,0.12)';
-          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(251,191,36,0.35)';
-          (e.currentTarget as HTMLElement).style.color = '#fbbf24';
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.background = hasActiveGodNode ? 'rgba(251,191,36,0.15)' : 'rgba(255,255,255,0.04)';
-          (e.currentTarget as HTMLElement).style.borderColor = hasActiveGodNode ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.08)';
-          (e.currentTarget as HTMLElement).style.color = hasActiveGodNode ? '#fbbf24' : '#888';
-        }}
       >
         <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M5 16L3 5l5.5 5L12 2l3.5 8L21 5l-2 11H5zm0 2h14v2H5v-2z"/>
+          <path d="M5 16L3 5l5.5 5L12 2l3.5 8L21 5l-2 11H5zm0 2h14v2H5v-2z" />
         </svg>
-        <span>God Mode</span>
+        God Mode
       </button>
 
-      {/* Doc button */}
+      {/* Doc */}
       <button
         onClick={handleAddDocNode}
+        className={`header-btn ${hasDocContent ? 'active-blue' : ''}`}
         title="Add document brief node — injects context into every AI call (Ctrl+D)"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 5,
-          padding: IS_TOUCH ? '8px 10px' : '4px 10px',
-          borderRadius: '8px',
-          fontSize: '11px',
-          fontFamily: "'Inter', system-ui, sans-serif",
-          fontWeight: 500,
-          background: documentNodes.some(d => d.content.trim()) ? 'rgba(59,130,246,0.15)' : 'rgba(255,255,255,0.04)',
-          border: `1px solid ${documentNodes.some(d => d.content.trim()) ? 'rgba(59,130,246,0.35)' : 'rgba(255,255,255,0.08)'}`,
-          color: documentNodes.some(d => d.content.trim()) ? '#60a5fa' : '#888',
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-          backdropFilter: 'blur(8px)',
-          touchAction: 'manipulation',
-          flexShrink: 0,
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(59,130,246,0.12)';
-          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(59,130,246,0.35)';
-          (e.currentTarget as HTMLElement).style.color = '#60a5fa';
-        }}
-        onMouseLeave={e => {
-          const active = documentNodes.some(d => d.content.trim());
-          (e.currentTarget as HTMLElement).style.background = active ? 'rgba(59,130,246,0.15)' : 'rgba(255,255,255,0.04)';
-          (e.currentTarget as HTMLElement).style.borderColor = active ? 'rgba(59,130,246,0.35)' : 'rgba(255,255,255,0.08)';
-          (e.currentTarget as HTMLElement).style.color = active ? '#60a5fa' : '#888';
-        }}
       >
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-          <polyline points="10 9 9 9 8 9"/>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+          <polyline points="10 9 9 9 8 9" />
         </svg>
-        <span>Doc</span>
+        Doc
       </button>
 
       {/* Mode Toggle */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        background: 'rgba(255,255,255,0.03)',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '8px',
-        padding: '2px',
-        gap: '2px',
-        backdropFilter: 'blur(8px)',
-        flexShrink: 0,
-      }}>
+      <div className="mode-toggle">
         <button
           onClick={() => setBoardMode('i2v')}
-          style={{
-            padding: IS_TOUCH ? '6px 12px' : '4px 12px',
-            borderRadius: '6px',
-            fontSize: '11px',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-            background: boardMode === 'i2v' ? 'rgba(249,115,22,0.15)' : 'transparent',
-            color: boardMode === 'i2v' ? '#f97316' : '#666',
-            border: 'none',
-            touchAction: 'manipulation',
-          }}
+          className={`mode-toggle-btn ${boardMode === 'i2v' ? 'active-i2v' : ''}`}
         >
           I2V
         </button>
         <button
           onClick={() => setBoardMode('edit')}
-          style={{
-            padding: IS_TOUCH ? '6px 12px' : '4px 12px',
-            borderRadius: '6px',
-            fontSize: '11px',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontWeight: 600,
-            cursor: 'pointer',
-            transition: 'all 0.2s ease',
-            background: boardMode === 'edit' ? 'rgba(34,211,238,0.15)' : 'transparent',
-            color: boardMode === 'edit' ? '#22d3ee' : '#666',
-            border: 'none',
-            touchAction: 'manipulation',
-          }}
+          className={`mode-toggle-btn ${boardMode === 'edit' ? 'active-edit' : ''}`}
         >
           Edit
         </button>
@@ -626,40 +475,18 @@ export function BoardHeader() {
       {/* Collab */}
       <CollabBar />
 
-      {/* Settings gear */}
+      {/* Settings */}
       <button
         onClick={toggleSettings}
+        className={`icon-btn ${hasApiKey ? 'active' : ''}`}
         title="Settings"
-        style={{
-          position: 'relative',
-          padding: IS_TOUCH ? '8px' : '5px',
-          borderRadius: '10px',
-          background: hasApiKey ? 'rgba(249,115,22,0.08)' : 'rgba(255,255,255,0.04)',
-          border: `1px solid ${hasApiKey ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.07)'}`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'all 0.15s ease',
-          cursor: 'pointer',
-          touchAction: 'manipulation',
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(249,115,22,0.12)';
-          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(249,115,22,0.3)';
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.background = hasApiKey ? 'rgba(249,115,22,0.08)' : 'rgba(255,255,255,0.04)';
-          (e.currentTarget as HTMLElement).style.borderColor = hasApiKey ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.07)';
-        }}
+        style={{ position: 'relative' }}
       >
         <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={hasApiKey ? '#f97316' : '#666'}
+          width="15" height="15" viewBox="0 0 24 24" fill="none"
+          stroke={hasApiKey ? '#f97316' : 'currentColor'}
           strokeWidth="2"
-          style={{ transition: 'stroke 0.15s ease' }}
+          style={{ transition: 'stroke var(--dur-fast) ease' }}
         >
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -667,24 +494,20 @@ export function BoardHeader() {
         {hasApiKey && (
           <div style={{
             position: 'absolute',
-            top: 2,
-            right: 2,
-            width: 5,
-            height: 5,
+            top: 3, right: 3,
+            width: 6, height: 6,
             borderRadius: '50%',
             background: '#4ade80',
-            boxShadow: '0 0 6px rgba(74,222,128,0.7)',
+            boxShadow: '0 0 6px rgba(74,222,128,0.8)',
           }} />
         )}
       </button>
 
-      {/* Import Notes Modal */}
       {showImportNotes && <ImportNotesModal onClose={() => setShowImportNotes(false)} />}
     </div>
   );
 }
 
-// Reusable header button component
 function HeaderButton({
   onClick,
   title,
@@ -705,38 +528,7 @@ function HeaderButton({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 5,
-        padding: IS_TOUCH ? '8px 10px' : '4px 10px',
-        borderRadius: '8px',
-        fontSize: '11px',
-        fontFamily: "'Inter', system-ui, sans-serif",
-        fontWeight: 500,
-        background: active ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.04)',
-        border: `1px solid ${active ? 'rgba(249,115,22,0.35)' : 'rgba(255,255,255,0.08)'}`,
-        color: active ? '#f97316' : '#888',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        transition: 'all 0.15s ease',
-        backdropFilter: 'blur(8px)',
-        touchAction: 'manipulation',
-        flexShrink: 0,
-      }}
-      onMouseEnter={e => {
-        if (!disabled) {
-          (e.currentTarget as HTMLElement).style.background = 'rgba(249,115,22,0.1)';
-          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(249,115,22,0.3)';
-          (e.currentTarget as HTMLElement).style.color = '#f97316';
-        }
-      }}
-      onMouseLeave={e => {
-        if (!disabled) {
-          (e.currentTarget as HTMLElement).style.background = active ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.04)';
-          (e.currentTarget as HTMLElement).style.borderColor = active ? 'rgba(249,115,22,0.35)' : 'rgba(255,255,255,0.08)';
-          (e.currentTarget as HTMLElement).style.color = active ? '#f97316' : '#888';
-        }
-      }}
+      className={`header-btn ${active ? 'active' : ''}`}
     >
       {icon}
       <span>{label}</span>
