@@ -25,78 +25,147 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <>
       <div
-        className="group relative bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden cursor-pointer hover:border-[#444] transition-all hover:shadow-lg hover:shadow-black/20"
+        className="glass-card group"
+        style={{ cursor: 'pointer' }}
         onClick={() => setCurrentProject(project.id)}
       >
-        {/* Thumbnail */}
-        <div className="aspect-video bg-[#111] overflow-hidden">
+        {/* ── Thumbnail ── */}
+        <div style={{
+          aspectRatio: '16 / 9',
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: '15px 15px 0 0',
+          background: 'rgba(0,0,0,0.25)',
+        }}>
           {thumbnailUrl ? (
             <img
               src={thumbnailUrl}
               alt={project.name}
-              className="w-full h-full object-cover"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               draggable={false}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#333]">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <div style={{
+              width: '100%', height: '100%',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'radial-gradient(ellipse at center, rgba(255,255,255,0.04) 0%, transparent 70%)',
+            }}>
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <path d="M21 15l-5-5L5 21" />
               </svg>
             </div>
           )}
-        </div>
 
-        {/* Info */}
-        <div className="p-3">
-          <h3 className="text-sm font-medium text-[#e5e5e5] truncate mb-1.5">{project.name}</h3>
-          <div className="flex items-center justify-between">
-            <TypeBadge type={project.type} size="xs" />
-            <span className="text-[10px] text-[#666]">
-              {project.imageCount} {project.imageCount === 1 ? 'image' : 'images'} · {timeAgo}
-            </span>
+          {/* Gradient fade to card bottom */}
+          <div style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(to bottom, transparent 50%, rgba(5,6,13,0.55) 100%)',
+            pointerEvents: 'none',
+          }} />
+
+          {/* Action buttons — appear on hover */}
+          <div
+            className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
+            style={{ gap: 6 }}
+          >
+            <button
+              onClick={async (e) => {
+                e.stopPropagation();
+                try {
+                  showToast('Exporting project...');
+                  await exportProject(project.id);
+                  showToast('Project exported');
+                } catch (err) {
+                  console.error(err);
+                  showToast('Failed to export');
+                }
+              }}
+              title="Export Project"
+              style={{
+                width: 30, height: 30,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                borderRadius: 8,
+                background: 'rgba(0,0,0,0.65)',
+                backdropFilter: 'blur(12px)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: 'rgba(255,255,255,0.6)',
+                cursor: 'pointer',
+                transition: 'all 130ms ease',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLElement).style.background = 'rgba(59,130,246,0.4)';
+                (e.currentTarget as HTMLElement).style.color = '#93c5fd';
+                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(59,130,246,0.5)';
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLElement).style.background = 'rgba(0,0,0,0.65)';
+                (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.6)';
+                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.12)';
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
+
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowDelete(true); }}
+              title="Delete Project"
+              style={{
+                width: 30, height: 30,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                borderRadius: 8,
+                background: 'rgba(0,0,0,0.65)',
+                backdropFilter: 'blur(12px)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: 'rgba(255,255,255,0.6)',
+                cursor: 'pointer',
+                transition: 'all 130ms ease',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLElement).style.background = 'rgba(239,68,68,0.4)';
+                (e.currentTarget as HTMLElement).style.color = '#fca5a5';
+                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(239,68,68,0.5)';
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLElement).style.background = 'rgba(0,0,0,0.65)';
+                (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.6)';
+                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.12)';
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
           </div>
         </div>
 
-        {/* Export and Delete buttons container */}
-        <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          {/* Export button */}
-          <button
-            onClick={async (e) => {
-              e.stopPropagation();
-              try {
-                showToast('Exporting project...');
-                await exportProject(project.id);
-                showToast('Project exported successfully');
-              } catch (err) {
-                console.error(err);
-                showToast('Failed to export project');
-              }
-            }}
-            className="bg-black/60 hover:bg-blue-500/30 text-[#888] hover:text-blue-400 rounded-lg p-1.5 transition-all"
-            title="Export Project"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-          </button>
-
-          {/* Delete button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowDelete(true);
-            }}
-            className="bg-black/60 hover:bg-red-500/30 text-[#888] hover:text-red-400 rounded-lg p-1.5 transition-all"
-            title="Delete Project"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          </button>
+        {/* ── Info ── */}
+        <div style={{ padding: '12px 14px 13px' }}>
+          <h3 style={{
+            fontSize: 14,
+            fontWeight: 600,
+            color: 'var(--color-text-primary)',
+            marginBottom: 8,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            letterSpacing: '-0.01em',
+            lineHeight: 1.3,
+          }}>
+            {project.name}
+          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <TypeBadge type={project.type} size="xs" />
+            <span style={{ fontSize: 11, color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>
+              {project.imageCount} {project.imageCount === 1 ? 'image' : 'images'} · {timeAgo}
+            </span>
+          </div>
         </div>
       </div>
 
