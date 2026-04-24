@@ -204,7 +204,6 @@ For "coveredPrompts", include ONLY the questions you actually answered. Leave th
 
   const userContentParts: Array<{ type: string; text?: string; image_url?: { url: string } }> = [];
 
-  // Include reference image if provided
   let imgData: { base64: string; mimeType: string } | null = null;
   if (blobId) {
     imgData = await imageToBase64(blobId);

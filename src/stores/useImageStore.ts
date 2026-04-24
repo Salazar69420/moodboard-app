@@ -148,7 +148,6 @@ export const useImageStore = create<ImageStore>((set, get) => ({
     if (!image) return null;
 
     const db = await getDB();
-    // Read the blob
     const blobEntry = await db.get('blobs', image.blobId);
     if (!blobEntry) return null;
 
@@ -156,10 +155,8 @@ export const useImageStore = create<ImageStore>((set, get) => ({
     const newBlobId = nanoid();
     const newImageId = nanoid();
 
-    // Duplicate blob
     await db.put('blobs', { id: newBlobId, blob: blobEntry.blob });
 
-    // Duplicate image with offset
     const newImage: BoardImage = {
       ...image,
       id: newImageId,
@@ -184,7 +181,6 @@ export const useImageStore = create<ImageStore>((set, get) => ({
       imgRecord.projectId = targetProjectId;
       await db.put('images', imgRecord);
     }
-    // Remove from current view
     set((state) => ({ images: state.images.filter((i) => i.id !== imageId) }));
   },
 
@@ -217,9 +213,7 @@ export const useImageStore = create<ImageStore>((set, get) => ({
     const image = get().images.find((i) => i.id === imageId);
     if (!image) return;
     const db = await getDB();
-    // Replace blob data
     await db.put('blobs', { id: image.blobId, blob: newBlob });
-    // Update image record
     const imgRecord = await db.get('images', imageId);
     if (imgRecord) {
       imgRecord.width = newW;
@@ -232,7 +226,6 @@ export const useImageStore = create<ImageStore>((set, get) => ({
       imgRecord.cropH = undefined;
       await db.put('images', imgRecord);
     }
-    // Update in-memory
     set((state) => ({
       images: state.images.map((i) =>
         i.id === imageId
