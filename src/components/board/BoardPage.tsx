@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useImageStore } from '../../stores/useImageStore';
 import { useBoardStore } from '../../stores/useBoardStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { useClipboardPaste } from '../../hooks/useClipboardPaste';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { BoardHeader } from './BoardHeader';
@@ -13,12 +14,16 @@ import { CollabJoinOverlay } from '../collab/CollabJoinOverlay';
 import { ImageTransferToast } from '../collab/ImageTransferToast';
 import { useCollabStore } from '../../stores/useCollabStore';
 import { VoiceQuizModal } from './VoiceQuizModal';
+import { CinemaGridView } from './CinemaGridView';
 
 export function BoardPage() {
   const currentProjectId = useProjectStore((s) => s.currentProjectId);
   const loadImages = useImageStore((s) => s.loadImages);
   const isLoaded = useImageStore((s) => s.isLoaded);
   const loadBoard = useBoardStore((s) => s.loadBoard);
+  const images = useImageStore((s) => s.images);
+  const isCinemaGridOpen = useUIStore((s) => s.isCinemaGridOpen);
+  const setCinemaGridOpen = useUIStore((s) => s.setCinemaGridOpen);
 
   useClipboardPaste();
   useKeyboardShortcuts();
@@ -58,6 +63,12 @@ export function BoardPage() {
       <CollabJoinOverlay />
       <ImageTransferToast />
       <VoiceQuizModal />
+      {isCinemaGridOpen && (
+        <CinemaGridView
+          images={images}
+          onClose={() => setCinemaGridOpen(false)}
+        />
+      )}
     </div>
   );
 }

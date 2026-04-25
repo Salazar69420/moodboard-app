@@ -69,6 +69,11 @@ interface UIStore {
   setThinkingTrace: (text: string) => void;
   clearThinkingTrace: () => void;
 
+  // Cinema Grid view
+  isCinemaGridOpen: boolean;
+  setCinemaGridOpen: (open: boolean) => void;
+  toggleCinemaGrid: () => void;
+
   // Batch generation progress
   batchProgress: { current: number; total: number } | null;
   setBatchProgress: (p: { current: number; total: number } | null) => void;
@@ -155,6 +160,11 @@ export const useUIStore = create<UIStore>((set, get) => ({
   thinkingTrace: '',
   setThinkingTrace: (text) => set({ thinkingTrace: text }),
   clearThinkingTrace: () => set({ thinkingTrace: '' }),
+
+  // Cinema Grid
+  isCinemaGridOpen: false,
+  setCinemaGridOpen: (open) => set({ isCinemaGridOpen: open }),
+  toggleCinemaGrid: () => set((s) => ({ isCinemaGridOpen: !s.isCinemaGridOpen })),
 
   // Batch progress
   batchProgress: null,
