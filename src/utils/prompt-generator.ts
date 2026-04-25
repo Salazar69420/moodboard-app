@@ -1,9 +1,10 @@
 import type { CategoryNote, ShotCategoryId, GodModeNode, EvalResult } from '../types';
 import { SHOT_CATEGORIES } from '../types';
-import { getBlob } from './db-operations';
 import { evaluateOutput, buildRetryContext } from './eval-engine';
 import { serializeBoardContext } from './board-context';
 import { buildPreferenceBlock } from './preference-manager';
+import { imageToBase64, appendGodModeRules } from './ai-features';
+import { openRouterChat } from './openrouter';
 import type { PreferenceProfile } from '../types';
 
 const SYSTEM_PROMPT = `You are a precision prompt-writing assistant for AI filmmakers using I2V (image-to-video) generation tools.
@@ -60,24 +61,6 @@ function buildUserMessage(notes: CategoryNote[]): string {
   return `My shot notes for this frame. Compose them into a professional I2V prompt:\n\n${sections.join('\n\n')}`;
 }
 
-async function imageToBase64(blobId: string): Promise<string | null> {
-  try {
-    const blob = await getBlob(blobId);
-    if (!blob) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 export interface PromptResult {
   prompt: string;
   model: string;
@@ -109,30 +92,12 @@ export async function generateThinkingTrace(
   if (!noteSummary) return '';
 
   try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': window.location.origin,
-        'X-Title': 'Moodboard App',
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          {
-            role: 'user',
-            content: `You are about to generate a cinematic I2V prompt. Given these shot notes:\n${noteSummary}\n\nIn 1-2 sentences, state the 2-3 most important visual elements you will focus on. Be brief and direct.`,
-          },
-        ],
-        temperature: 0,
-        max_tokens: 100,
-      }),
+    return await openRouterChat(
+      apiKey,
+      [{ role: 'user', content: `You are about to generate a cinematic I2V prompt. Given these shot notes:\n${noteSummary}\n\nIn 1-2 sentences, state the 2-3 most important visual elements you will focus on. Be brief and direct.` }],
+      { model, temperature: 0, max_tokens: 100 },
       signal,
-    });
-    if (!response.ok) return '';
-    const data = await response.json();
-    return data.choices?.[0]?.message?.content?.trim() || '';
+    );
   } catch {
     return '';
   }
@@ -150,13 +115,7 @@ export async function generatePrompt(
 ): Promise<PromptResult> {
   let userMessage = buildUserMessage(notes);
 
-  const activeGodNodes = godModeNodes.filter(g => g.isEnabled && g.text.trim());
-  if (activeGodNodes.length > 0) {
-    userMessage += '\n\n[GOD MODE — Apply These Rules to Every Prompt]\n';
-    for (const gn of activeGodNodes) {
-      userMessage += `• ${gn.title ? `${gn.title}: ` : ''}${gn.text.trim()}\n`;
-    }
-  }
+  userMessage = appendGodModeRules(userMessage, godModeNodes);
 
   // Preference injection
   if (options.enablePreferences && options.preferenceProfile) {
@@ -169,12 +128,13 @@ export async function generatePrompt(
     userMessage = buildRetryContext(userMessage, { status: 'fail', score: 0, critique: '', suggestion: options.retryContext, timestamp: 0 });
   }
 
-  const primaryImageBase64 = await imageToBase64(blobId);
+  const primaryImgData = await imageToBase64(blobId);
+  const primaryImageBase64 = primaryImgData?.base64 ?? null;
 
   const connectedBase64s = await Promise.all(
     connectedImages.map(async (img) => {
-      const b64 = await imageToBase64(img.blobId);
-      return b64 ? { b64, mime: img.mimeType, label: img.label } : null;
+      const d = await imageToBase64(img.blobId);
+      return d ? { b64: d.base64, mime: img.mimeType, label: img.label } : null;
     })
   );
   const validConnected = connectedBase64s.filter(c => c !== null) as { b64: string; mime: string; label?: string }[];
@@ -221,25 +181,7 @@ export async function generatePrompt(
     messages.push({ role: 'user', content: userMessage });
   }
 
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 1024 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
-  const prompt = data.choices?.[0]?.message?.content?.trim() || '';
-
+  const prompt = await openRouterChat(apiKey, messages, { model, temperature: 0.25, max_tokens: 1024 });
   if (!prompt) throw new Error('Empty response from model');
 
   // Self-evaluation

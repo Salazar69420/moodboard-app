@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
+import { IS_TOUCH } from '../../utils/device';
 
 export function EmptyBoard() {
   const [mounted, setMounted] = useState(false);

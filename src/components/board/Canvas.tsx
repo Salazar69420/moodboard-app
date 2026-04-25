@@ -25,14 +25,12 @@ import { useCollabStore } from '../../stores/useCollabStore';
 import { RightSidebar } from './RightSidebar';
 import { RadialContextMenu } from './RadialContextMenu';
 import { SessionRecap } from './SessionRecap';
+import { IS_TOUCH } from '../../utils/device';
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 3;
 const ZOOM_SPEED = 0.001;
 const PAN_THRESHOLD = 4;
-
-// Detect touch device once at module level
-const IS_TOUCH_DEVICE = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 export function Canvas() {
   const images = useImageStore((s) => s.images);
@@ -659,7 +657,7 @@ export function Canvas() {
             animation: 'pulse 1.5s ease-in-out infinite',
             display: 'inline-block',
           }} />
-          {IS_TOUCH_DEVICE ? 'Tap' : 'Hover'} a node's left handle to connect · {IS_TOUCH_DEVICE ? 'Tap here' : 'Esc'} to cancel
+          {IS_TOUCH ? 'Tap' : 'Hover'} a node's left handle to connect · {IS_TOUCH ? 'Tap here' : 'Esc'} to cancel
           <button
             onClick={() => { cancelConnection(); setActiveTool('select'); }}
             style={{
@@ -700,7 +698,7 @@ export function Canvas() {
           boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
           animation: 'fadeInUp 0.2s ease-out',
         }}>
-          {IS_TOUCH_DEVICE ? 'Tap' : 'Click'} anywhere on the canvas to place a text note
+          {IS_TOUCH ? 'Tap' : 'Click'} anywhere on the canvas to place a text note
         </div>
       )}
 
@@ -921,7 +919,7 @@ function ToolButton({ label, shortcut, active, onClick, icon }: ToolButtonProps)
       </span>
       <span>{label}</span>
       {/* Hide keyboard shortcut hint on touch devices */}
-      {!IS_TOUCH_DEVICE && (
+      {!IS_TOUCH && (
         <kbd style={{
           fontSize: 9,
           padding: '1px 5px',

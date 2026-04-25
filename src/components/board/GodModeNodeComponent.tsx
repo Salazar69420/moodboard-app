@@ -4,9 +4,9 @@ import { useBoardStore } from '../../stores/useBoardStore';
 import { useImageStore } from '../../stores/useImageStore';
 import { useProjectStore } from '../../stores/useProjectStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { IS_TOUCH } from '../../utils/device';
 
 const DRAG_THRESHOLD = 4;
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 const GOD_COLOR = '#fbbf24'; // amber-400
 const GOD_GLOW = 'rgba(251,191,36,';

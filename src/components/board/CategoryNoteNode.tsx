@@ -7,6 +7,7 @@ import { useImageStore } from '../../stores/useImageStore';
 import { useMention } from '../../hooks/useMention';
 import { showNoteContextMenu } from './NoteContextMenu';
 import { useVoiceQuiz } from '../../hooks/useVoiceQuiz';
+import { IS_TOUCH } from '../../utils/device';
 
 const MINIMIZED_HEIGHT = 36;
 const TIME_PRESETS = [5, 10, 15, 30, 60];
@@ -18,7 +19,6 @@ interface Props {
 }
 
 const DRAG_THRESHOLD = 4;
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 
 export function CategoryNoteNode({ note, zoomScale = 1, autoFocus }: Props) {

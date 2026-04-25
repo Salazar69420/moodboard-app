@@ -14,6 +14,7 @@ import { storeImage, storeBlob } from '../../utils/db-operations';
 import { imageToBase64 } from '../../utils/ai-features';
 import { EvalBadge } from './EvalBadge';
 import type { GodModeNode } from '../../types';
+import { IS_TOUCH } from '../../utils/device';
 
 interface Props {
     node: PromptNode;
@@ -21,7 +22,6 @@ interface Props {
 }
 
 const DRAG_THRESHOLD = 4;
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 const MAX_HISTORY = 3;
 
 const TYPE_CONFIG = {
