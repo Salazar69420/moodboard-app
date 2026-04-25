@@ -10,8 +10,7 @@ import { CollabBar } from '../collab/CollabBar';
 import { computeAutoLayout } from '../../utils/auto-layout';
 import { generateImageName } from '../../utils/ai-features';
 import { ImportNotesModal } from './ImportNotesModal';
-
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
+import { IS_TOUCH } from '../../utils/device';
 
 function ImageCount({ fallbackCount }: { fallbackCount: number }) {
   const loadedImages = useImageStore((s) => s.images);

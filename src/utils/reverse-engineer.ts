@@ -1,7 +1,8 @@
 import type { GodModeNode, PreferenceProfile } from '../types';
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../types';
-import { getBlob } from './db-operations';
 import { buildPreferenceBlock } from './preference-manager';
+import { imageToBase64 } from './ai-features';
+import { openRouterChat } from './openrouter';
 
 // ─── I2V JSON Structure ──────────────────────────────────────────────────────
 
@@ -59,28 +60,15 @@ ${EDIT_JSON_SPEC}`;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-async function imageToBase64(blobId: string): Promise<string | null> {
-  try {
-    const blob = await getBlob(blobId);
-    if (!blob) return null;
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
-}
-
 export interface ReverseEngineerResult {
   notes: Record<string, string>;
   model: string;
   timestamp: number;
+}
+
+function parseJsonResponse(content: string): Record<string, string> {
+  const cleaned = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+  return JSON.parse(cleaned);
 }
 
 // ─── I2V Reverse Engineer ───────────────────────────────────────────────────
@@ -94,8 +82,8 @@ export async function reverseEngineerI2V(
   existingNotes?: Record<string, string>,
   preferenceProfile?: PreferenceProfile,
 ): Promise<ReverseEngineerResult> {
-  const imageBase64 = await imageToBase64(blobId);
-  if (!imageBase64) throw new Error('Could not load image data');
+  const imgData = await imageToBase64(blobId);
+  if (!imgData) throw new Error('Could not load image data');
 
   const filledNotes = existingNotes
     ? Object.entries(existingNotes).filter(([, v]) => v.trim())
@@ -157,50 +145,25 @@ ${I2V_JSON_SPEC}`;
     ? `Complete the I2V shot notes for this ${mimeType?.includes('video') ? 'video frame' : 'image'}. Preserve the director's existing notes exactly and fill the empty fields using the image as visual reference, staying consistent with their vision. Output ONLY valid JSON.`
     : `Reverse-engineer the I2V shot notes for this ${mimeType?.includes('video') ? 'video frame' : 'image'}. Fill every field with specific, technical observations. Output ONLY valid JSON.`;
 
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    {
-      role: 'user',
-      content: [
-        {
-          type: 'image_url',
-          image_url: { url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}` },
-        },
-        {
-          type: 'text',
-          text: userText,
-        },
-      ],
-    },
-  ];
-
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 2048 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
-  let content = data.choices?.[0]?.message?.content?.trim() || '';
-  content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+  const content = await openRouterChat(
+    apiKey,
+    [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:${mimeType || 'image/jpeg'};base64,${imgData.base64}` } },
+          { type: 'text', text: userText },
+        ],
+      },
+    ],
+    { model, temperature: 0.25, max_tokens: 2048 },
+  );
 
   try {
-    const notes = JSON.parse(content);
-    // Ensure all expected keys exist
+    const notes = parseJsonResponse(content);
     for (const cat of SHOT_CATEGORIES) {
-      if (!(cat.id in notes) || !notes[cat.id]) {
-        notes[cat.id] = '';
-      }
+      if (!(cat.id in notes) || !notes[cat.id]) notes[cat.id] = '';
     }
     return { notes, model, timestamp: Date.now() };
   } catch {
@@ -219,8 +182,8 @@ export async function reverseEngineerEdit(
   existingNotes?: Record<string, string>,
   preferenceProfile?: PreferenceProfile,
 ): Promise<ReverseEngineerResult> {
-  const imageBase64 = await imageToBase64(blobId);
-  if (!imageBase64) throw new Error('Could not load image data');
+  const imgData = await imageToBase64(blobId);
+  if (!imgData) throw new Error('Could not load image data');
 
   const filledNotes = existingNotes
     ? Object.entries(existingNotes).filter(([, v]) => v.trim())
@@ -282,49 +245,25 @@ ${EDIT_JSON_SPEC}`;
     ? `Complete the 6-Part Prompt Formula notes for this image. Preserve the artist's existing notes exactly and fill the empty fields using the image as visual reference, staying consistent with their vision. Output ONLY valid JSON.`
     : `Reverse-engineer the 6-Part Prompt Formula notes for this image. Fill every field with specific, technical observations. Output ONLY valid JSON.`;
 
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    {
-      role: 'user',
-      content: [
-        {
-          type: 'image_url',
-          image_url: { url: `data:${mimeType || 'image/jpeg'};base64,${imageBase64}` },
-        },
-        {
-          type: 'text',
-          text: userText,
-        },
-      ],
-    },
-  ];
-
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'Moodboard App',
-    },
-    body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 2048 }),
-  });
-
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`API Error (${response.status}): ${err}`);
-  }
-
-  const data = await response.json();
-  let content = data.choices?.[0]?.message?.content?.trim() || '';
-  content = content.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+  const content = await openRouterChat(
+    apiKey,
+    [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:${mimeType || 'image/jpeg'};base64,${imgData.base64}` } },
+          { type: 'text', text: userText },
+        ],
+      },
+    ],
+    { model, temperature: 0.25, max_tokens: 2048 },
+  );
 
   try {
-    const notes = JSON.parse(content);
+    const notes = parseJsonResponse(content);
     for (const cat of EDIT_CATEGORIES) {
-      if (!(cat.id in notes) || !notes[cat.id]) {
-        notes[cat.id] = '';
-      }
+      if (!(cat.id in notes) || !notes[cat.id]) notes[cat.id] = '';
     }
     return { notes, model, timestamp: Date.now() };
   } catch {

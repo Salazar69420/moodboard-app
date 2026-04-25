@@ -11,7 +11,7 @@ import { PromptGenerator } from './PromptGenerator';
 import { EditPromptGenerator } from './EditPromptGenerator';
 import { FloatingToolbar } from './FloatingToolbar';
 import { InlineCropOverlay } from './CropModal';
-
+import { IS_TOUCH } from '../../utils/device';
 
 interface CanvasImageProps {
   image: BoardImage;
@@ -21,9 +21,6 @@ interface CanvasImageProps {
 const DISPLAY_MAX_WIDTH = 350;
 const DRAG_THRESHOLD = 5;
 const LONG_PRESS_MS = 600;
-
-// Detect touch device once
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 // Small inline evaluation badge for accepted/rejected images
 function EvalImageBadge({ evaluation, critique }: { evaluation: 'accepted' | 'rejected'; critique?: string }) {

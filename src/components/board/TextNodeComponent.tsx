@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import type { TextNode } from '../../types';
+import { IS_TOUCH } from '../../utils/device';
 
 interface Props {
     node: TextNode;
@@ -11,7 +12,6 @@ interface Props {
 }
 
 const DRAG_THRESHOLD = 4;
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 export function TextNodeComponent({ node, onUpdate, onDelete, zoomScale = 1, autoFocus, onFocused }: Props) {
     const [isEditing, setIsEditing] = useState(false);

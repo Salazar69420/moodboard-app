@@ -7,6 +7,7 @@ import { useImageStore } from '../../stores/useImageStore';
 import { useMention } from '../../hooks/useMention';
 import { showNoteContextMenu } from './NoteContextMenu';
 import { useVoiceQuiz } from '../../hooks/useVoiceQuiz';
+import { IS_TOUCH } from '../../utils/device';
 
 interface Props {
     note: EditNote;
@@ -15,7 +16,6 @@ interface Props {
 }
 
 const DRAG_THRESHOLD = 4;
-const IS_TOUCH = typeof window !== 'undefined' && navigator.maxTouchPoints > 0;
 
 export function EditNoteNode({ note, zoomScale = 1, autoFocus }: Props) {
     const updateEditNote = useBoardStore((s) => s.updateEditNote);
