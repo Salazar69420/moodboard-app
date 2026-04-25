@@ -137,6 +137,8 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
   const [isHovered, setIsHovered] = useState(false);
   const [hoverHandle, setHoverHandle] = useState<'input' | 'output' | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoDuration, setVideoDuration] = useState(0);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [hoveredDot, setHoveredDot] = useState<string | null>(null);
   const [showUpdateTooltip, setShowUpdateTooltip] = useState<'i2v' | 'edit' | null>(null);
@@ -349,6 +351,9 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
 
   if (!blobUrl) {
     if (image.isGenerating) {
+      const isVideoGen = image.mediaType === 'video';
+      const genColor = isVideoGen ? '16,185,129' : '168,85,247';
+      const genLabel = isVideoGen ? 'Generating Video…' : 'Generating…';
       return (
         <div
           className="absolute rounded-lg overflow-hidden"
@@ -358,57 +363,40 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
             width: displayW,
             height: displayH,
             background: 'rgba(10,8,18,0.95)',
-            border: '1px solid rgba(168,85,247,0.3)',
-            boxShadow: '0 0 24px rgba(168,85,247,0.12), inset 0 0 40px rgba(168,85,247,0.04)',
+            border: `1px solid rgba(${genColor},0.3)`,
+            boxShadow: `0 0 24px rgba(${genColor},0.12), inset 0 0 40px rgba(${genColor},0.04)`,
           }}
         >
           {/* Animated shimmer sweep */}
           <div style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(105deg, transparent 35%, rgba(168,85,247,0.08) 50%, rgba(192,132,252,0.06) 55%, transparent 65%)',
+            position: 'absolute', inset: 0,
+            background: `linear-gradient(105deg, transparent 35%, rgba(${genColor},0.08) 50%, rgba(${genColor},0.06) 55%, transparent 65%)`,
             backgroundSize: '200% 100%',
             animation: 'wavespeedShimmer 1.6s ease-in-out infinite',
           }} />
           {/* Soft grid lines */}
           <div style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundImage: 'linear-gradient(rgba(168,85,247,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.04) 1px, transparent 1px)',
+            position: 'absolute', inset: 0,
+            backgroundImage: `linear-gradient(rgba(${genColor},0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(${genColor},0.04) 1px, transparent 1px)`,
             backgroundSize: '32px 32px',
           }} />
           {/* Corner accents */}
-          <div style={{ position: 'absolute', top: 8, left: 8, width: 16, height: 16, borderTop: '1.5px solid rgba(168,85,247,0.5)', borderLeft: '1.5px solid rgba(168,85,247,0.5)', borderRadius: '2px 0 0 0' }} />
-          <div style={{ position: 'absolute', top: 8, right: 8, width: 16, height: 16, borderTop: '1.5px solid rgba(168,85,247,0.5)', borderRight: '1.5px solid rgba(168,85,247,0.5)', borderRadius: '0 2px 0 0' }} />
-          <div style={{ position: 'absolute', bottom: 8, left: 8, width: 16, height: 16, borderBottom: '1.5px solid rgba(168,85,247,0.5)', borderLeft: '1.5px solid rgba(168,85,247,0.5)', borderRadius: '0 0 0 2px' }} />
-          <div style={{ position: 'absolute', bottom: 8, right: 8, width: 16, height: 16, borderBottom: '1.5px solid rgba(168,85,247,0.5)', borderRight: '1.5px solid rgba(168,85,247,0.5)', borderRadius: '0 0 2px 0' }} />
+          <div style={{ position: 'absolute', top: 8, left: 8, width: 16, height: 16, borderTop: `1.5px solid rgba(${genColor},0.5)`, borderLeft: `1.5px solid rgba(${genColor},0.5)`, borderRadius: '2px 0 0 0' }} />
+          <div style={{ position: 'absolute', top: 8, right: 8, width: 16, height: 16, borderTop: `1.5px solid rgba(${genColor},0.5)`, borderRight: `1.5px solid rgba(${genColor},0.5)`, borderRadius: '0 2px 0 0' }} />
+          <div style={{ position: 'absolute', bottom: 8, left: 8, width: 16, height: 16, borderBottom: `1.5px solid rgba(${genColor},0.5)`, borderLeft: `1.5px solid rgba(${genColor},0.5)`, borderRadius: '0 0 0 2px' }} />
+          <div style={{ position: 'absolute', bottom: 8, right: 8, width: 16, height: 16, borderBottom: `1.5px solid rgba(${genColor},0.5)`, borderRight: `1.5px solid rgba(${genColor},0.5)`, borderRadius: '0 0 2px 0' }} />
           {/* Center label */}
-          <div style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-          }}>
-            <div style={{
-              width: 28,
-              height: 28,
-              borderRadius: '50%',
-              border: '2px solid rgba(168,85,247,0.2)',
-              borderTopColor: '#a855f7',
-              borderRightColor: 'rgba(168,85,247,0.5)',
-              animation: 'spin 1s linear infinite',
-            }} />
-            <span style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 10,
-              fontWeight: 500,
-              letterSpacing: '0.12em',
-              color: 'rgba(168,85,247,0.7)',
-              textTransform: 'uppercase',
-            }}>Generating…</span>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            {isVideoGen ? (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={`rgba(${genColor},0.7)`} strokeWidth="1.5" style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+            ) : (
+              <div style={{ width: 28, height: 28, borderRadius: '50%', border: `2px solid rgba(${genColor},0.2)`, borderTopColor: `rgb(${genColor})`, borderRightColor: `rgba(${genColor},0.5)`, animation: 'spin 1s linear infinite' }} />
+            )}
+            <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fontWeight: 500, letterSpacing: '0.12em', color: `rgba(${genColor},0.7)`, textTransform: 'uppercase' }}>
+              {genLabel}
+            </span>
           </div>
         </div>
       );
@@ -541,24 +529,102 @@ export const CanvasImage = memo(function CanvasImage({ image, zoomScale }: Canva
 
         {/* The actual media (image or video) */}
         {isVideo ? (
-          <video
-            ref={videoRef}
-            src={blobUrl}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            className="w-full h-auto block"
-            draggable={false}
-            onLoadedMetadata={() => setImgLoaded(true)}
-            style={{
-              opacity: scanDone ? 1 : 0,
-              transform: scanDone ? 'scale(1)' : 'scale(0.92)',
-              transition: scanDone
-                ? 'opacity 0.3s ease-out, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)'
-                : 'none',
-            }}
-          />
+          <>
+            <video
+              ref={videoRef}
+              src={blobUrl}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="w-full h-auto block"
+              draggable={false}
+              onLoadedMetadata={(e) => {
+                setImgLoaded(true);
+                setVideoDuration((e.currentTarget as HTMLVideoElement).duration || 0);
+              }}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget as HTMLVideoElement;
+                if (v.duration > 0) setVideoProgress(v.currentTime / v.duration);
+              }}
+              onPlay={() => setIsVideoPlaying(true)}
+              onPause={() => setIsVideoPlaying(false)}
+              style={{
+                opacity: scanDone ? 1 : 0,
+                transform: scanDone ? 'scale(1)' : 'scale(0.92)',
+                transition: scanDone
+                  ? 'opacity 0.3s ease-out, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'none',
+              }}
+            />
+            {/* Video controls overlay */}
+            {scanDone && isHovered && (
+              <div
+                style={{
+                  position: 'absolute', inset: 0,
+                  background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 40%)',
+                  display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
+                  pointerEvents: 'none',
+                }}
+              >
+                {/* Progress bar */}
+                <div
+                  style={{ position: 'relative', height: 3, background: 'rgba(255,255,255,0.15)', margin: '0 0 28px', cursor: 'pointer', pointerEvents: 'auto' }}
+                  onPointerDown={e => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!videoRef.current || !videoDuration) return;
+                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    videoRef.current.currentTime = ratio * videoDuration;
+                    setVideoProgress(ratio);
+                  }}
+                >
+                  <div style={{ height: '100%', background: '#34d399', width: `${videoProgress * 100}%`, borderRadius: 2, transition: 'width 0.1s linear' }} />
+                </div>
+
+                {/* Controls row */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px 6px', pointerEvents: 'auto' }}>
+                  {/* Play/Pause */}
+                  <button
+                    onPointerDown={e => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!videoRef.current) return;
+                      if (isVideoPlaying) {
+                        videoRef.current.pause();
+                      } else {
+                        videoRef.current.play().catch(() => {});
+                      }
+                    }}
+                    style={{
+                      width: 22, height: 22, borderRadius: 5, flexShrink: 0,
+                      background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: '#fff', transition: 'background 0.12s ease',
+                    }}
+                  >
+                    {isVideoPlaying ? (
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                    ) : (
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" style={{ marginLeft: 1 }}><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    )}
+                  </button>
+                  {/* Duration */}
+                  <span style={{ fontSize: 9, fontFamily: "'JetBrains Mono', monospace", color: 'rgba(255,255,255,0.6)' }}>
+                    {videoDuration > 0 ? `${Math.round(videoDuration)}s` : image.duration ? `${image.duration}s` : ''}
+                  </span>
+                  <span style={{ flex: 1 }} />
+                  {/* Video badge */}
+                  <span style={{
+                    fontSize: 8, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700,
+                    color: '#34d399', background: 'rgba(16,185,129,0.2)', border: '1px solid rgba(16,185,129,0.3)',
+                    borderRadius: 4, padding: '1px 5px', letterSpacing: '0.04em',
+                  }}>VIDEO</span>
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <img
             src={blobUrl}

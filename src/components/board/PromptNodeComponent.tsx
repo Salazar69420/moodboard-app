@@ -9,7 +9,7 @@ import { useProjectStore } from '../../stores/useProjectStore';
 import { generatePrompt } from '../../utils/prompt-generator';
 import { generateEditPrompt } from '../../utils/edit-prompt-generator';
 import { buildRetryContext } from '../../utils/eval-engine';
-import { generateImageWithNanoBanana2 } from '../../utils/wavespeed';
+import { generateImageWithNanoBanana2, generateImageWithNanoBanana2TextToImage, generateVideoWithSeedance } from '../../utils/wavespeed';
 import { storeImage, storeBlob } from '../../utils/db-operations';
 import { imageToBase64 } from '../../utils/ai-features';
 import { EvalBadge } from './EvalBadge';
@@ -61,7 +61,10 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
     const [isRegenerating, setIsRegenerating] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
     const [isGeneratingImage, setIsGeneratingImage] = useState(false);
-    const [genAspectRatio, setGenAspectRatio] = useState<'1:1' | '16:9' | '9:16' | '4:3' | '3:4'>('1:1');
+    const [genAspectRatio, setGenAspectRatio] = useState<'1:1' | '16:9' | '9:16' | '4:3' | '3:4'>('16:9');
+    const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
+    const [videoDuration, setVideoDuration] = useState<5 | 10 | 15>(5);
+    const [editGenMode, setEditGenMode] = useState<'edit' | 'txt2img'>('edit');
 
     useEffect(() => {
         const id = requestAnimationFrame(() => setMounted(true));
@@ -300,6 +303,115 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
             setIsGeneratingImage(false);
         }
     }, [wavespeedApiKey, isGeneratingImage, currentProjectId, node, images, addImage, removeImageLocal, showToast, toggleSettings, genAspectRatio]);
+
+    // Text-to-image generation (no reference image) for edit prompts
+    const handleGenerateTextToImage = useCallback(async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!wavespeedApiKey) { toggleSettings(); return; }
+        if (isGeneratingImage || !currentProjectId) return;
+        setIsGeneratingImage(true);
+
+        const { nanoid } = await import('nanoid');
+        const placeholderId = nanoid();
+        const arMap: Record<string, [number, number]> = {
+            '1:1': [512, 512], '16:9': [910, 512], '9:16': [512, 910],
+            '4:3': [683, 512], '3:4': [512, 683],
+        };
+        const [phW, phH] = arMap[genAspectRatio] ?? [512, 512];
+        const placeholderImage: BoardImage = {
+            id: placeholderId, projectId: currentProjectId, blobId: '', filename: '',
+            mimeType: 'image/png', width: phW, height: phH,
+            x: node.x + (node.width ?? 280) + 48, y: node.y,
+            label: '', createdAt: Date.now(), shotOrder: Date.now(), isGenerating: true,
+        };
+        addImage(placeholderImage);
+
+        try {
+            const { imageUrl } = await generateImageWithNanoBanana2TextToImage(wavespeedApiKey, node.text, genAspectRatio);
+            const imgRes = await fetch(imageUrl);
+            if (!imgRes.ok) throw new Error('Failed to download generated image');
+            const blob = await imgRes.blob();
+            let width = phW, height = phH;
+            try { const bmp = await createImageBitmap(blob); width = bmp.width; height = bmp.height; bmp.close(); } catch { /* use defaults */ }
+            removeImageLocal(placeholderId);
+            const blobId = nanoid();
+            const imageId = nanoid();
+            const { storeBlob, storeImage } = await import('../../utils/db-operations');
+            await storeBlob(blobId, blob);
+            const newImage: BoardImage = {
+                id: imageId, projectId: currentProjectId, blobId,
+                filename: `nano-banana-2-t2i-${Date.now()}.png`,
+                mimeType: blob.type || 'image/png', width, height,
+                x: node.x + (node.width ?? 280) + 48, y: node.y,
+                label: '', createdAt: Date.now(), shotOrder: Date.now(),
+            };
+            await storeImage(newImage);
+            addImage(newImage);
+            showToast('Image generated — Nano Banana 2 (text-to-image)');
+        } catch (err: unknown) {
+            removeImageLocal(placeholderId);
+            showToast(`Image generation failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+        } finally {
+            setIsGeneratingImage(false);
+        }
+    }, [wavespeedApiKey, isGeneratingImage, currentProjectId, node, images, addImage, removeImageLocal, showToast, toggleSettings, genAspectRatio]);
+
+    // Video generation via Seedance 2.0 Fast for I2V prompts
+    const handleGenerateVideo = useCallback(async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!wavespeedApiKey) { toggleSettings(); return; }
+        if (isGeneratingVideo || !currentProjectId) return;
+
+        const parentImage = images.find(img => img.id === node.imageId);
+        if (!parentImage) { showToast('No source image found for this prompt'); return; }
+
+        setIsGeneratingVideo(true);
+
+        // Shimmer placeholder — video dimensions ~16:9
+        const { nanoid } = await import('nanoid');
+        const placeholderId = nanoid();
+        const phW = videoDuration === 10 ? 910 : 854;
+        const placeholderImage: BoardImage = {
+            id: placeholderId, projectId: currentProjectId, blobId: '', filename: '',
+            mimeType: 'video/mp4', width: phW, height: 480,
+            x: node.x + (node.width ?? 280) + 48, y: node.y,
+            label: '🎬 Generating…', createdAt: Date.now(), shotOrder: Date.now(),
+            isGenerating: true, mediaType: 'video',
+        };
+        addImage(placeholderImage);
+
+        try {
+            const imgData = await imageToBase64(parentImage.blobId);
+            if (!imgData) throw new Error('Could not read source image');
+            const imageDataUrl = `data:${imgData.mimeType};base64,${imgData.base64}`;
+            const { videoUrl } = await generateVideoWithSeedance(wavespeedApiKey, imageDataUrl, node.text, videoDuration, '720p');
+
+            const vidRes = await fetch(videoUrl);
+            if (!vidRes.ok) throw new Error('Failed to download generated video');
+            const blob = await vidRes.blob();
+            removeImageLocal(placeholderId);
+            const blobId = nanoid();
+            const videoId = nanoid();
+            const { storeBlob, storeImage } = await import('../../utils/db-operations');
+            await storeBlob(blobId, blob);
+            const newVideo: BoardImage = {
+                id: videoId, projectId: currentProjectId, blobId,
+                filename: `seedance-${Date.now()}.mp4`,
+                mimeType: 'video/mp4', width: 854, height: 480,
+                x: node.x + (node.width ?? 280) + 48, y: node.y,
+                label: '', createdAt: Date.now(), shotOrder: Date.now(),
+                mediaType: 'video', duration: videoDuration,
+            };
+            await storeImage(newVideo);
+            addImage(newVideo);
+            showToast(`Video generated — Seedance 2.0 Fast (${videoDuration}s)`);
+        } catch (err: unknown) {
+            removeImageLocal(placeholderId);
+            showToast(`Video generation failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+        } finally {
+            setIsGeneratingVideo(false);
+        }
+    }, [wavespeedApiKey, isGeneratingVideo, currentProjectId, node, images, addImage, removeImageLocal, showToast, toggleSettings, videoDuration]);
 
     const createdTime = new Date(node.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -638,46 +750,102 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
                         {/* Eval badge */}
                         <EvalBadge evalResult={node.evalResult} />
 
-                        {/* Aspect ratio selector for image generation */}
-                        {wavespeedApiKey && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}
-                                onClick={e => e.stopPropagation()}
-                            >
-                                {(['1:1', '16:9', '9:16', '4:3', '3:4'] as const).map(ratio => (
-                                    <button
-                                        key={ratio}
-                                        onClick={(e) => { e.stopPropagation(); setGenAspectRatio(ratio); }}
-                                        disabled={isGeneratingImage}
-                                        style={{
-                                            padding: '3px 5px',
-                                            borderRadius: 4,
-                                            border: genAspectRatio === ratio
-                                                ? '1px solid rgba(168,85,247,0.5)'
-                                                : '1px solid rgba(255,255,255,0.06)',
-                                            background: genAspectRatio === ratio
-                                                ? 'rgba(168,85,247,0.15)'
-                                                : 'transparent',
-                                            color: genAspectRatio === ratio
-                                                ? '#c084fc'
-                                                : 'rgba(255,255,255,0.3)',
-                                            fontSize: 9,
-                                            fontFamily: "'JetBrains Mono', monospace",
-                                            cursor: isGeneratingImage ? 'wait' : 'pointer',
-                                            transition: 'all 0.12s ease',
-                                            lineHeight: 1,
-                                        }}
-                                    >
-                                        {ratio}
-                                    </button>
-                                ))}
-                            </div>
+                        {/* I2V: Video duration selector + Generate Video */}
+                        {node.promptType === 'i2v' && (
+                            <>
+                                {wavespeedApiKey && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 2 }} onClick={e => e.stopPropagation()}>
+                                        {([5, 10, 15] as const).map(d => (
+                                            <button key={d}
+                                                onClick={(e) => { e.stopPropagation(); setVideoDuration(d); }}
+                                                disabled={isGeneratingVideo}
+                                                style={{
+                                                    padding: '3px 6px', borderRadius: 4,
+                                                    border: videoDuration === d ? '1px solid rgba(16,185,129,0.5)' : '1px solid rgba(255,255,255,0.06)',
+                                                    background: videoDuration === d ? 'rgba(16,185,129,0.15)' : 'transparent',
+                                                    color: videoDuration === d ? '#34d399' : 'rgba(255,255,255,0.3)',
+                                                    fontSize: 9, fontFamily: "'JetBrains Mono', monospace",
+                                                    cursor: isGeneratingVideo ? 'wait' : 'pointer', transition: 'all 0.12s ease', lineHeight: 1,
+                                                }}
+                                            >{d}s</button>
+                                        ))}
+                                    </div>
+                                )}
+                                <button
+                                    onClick={handleGenerateVideo}
+                                    disabled={isGeneratingVideo}
+                                    title={wavespeedApiKey ? 'Generate video with Seedance 2.0 Fast (WaveSpeed AI)' : 'Add Pi Key in Settings to generate videos'}
+                                    style={{
+                                        display: 'flex', alignItems: 'center', gap: 4,
+                                        padding: '4px 9px', borderRadius: 6,
+                                        border: isGeneratingVideo ? '1px solid rgba(16,185,129,0.35)' : wavespeedApiKey ? '1px solid rgba(16,185,129,0.25)' : '1px solid rgba(255,255,255,0.07)',
+                                        background: isGeneratingVideo ? 'rgba(16,185,129,0.10)' : wavespeedApiKey ? 'rgba(16,185,129,0.07)' : 'rgba(255,255,255,0.02)',
+                                        color: isGeneratingVideo ? '#34d399' : wavespeedApiKey ? '#10b981' : 'rgba(255,255,255,0.25)',
+                                        fontSize: 10, fontFamily: "'JetBrains Mono', monospace", fontWeight: 500,
+                                        cursor: isGeneratingVideo ? 'wait' : 'pointer', transition: 'all 0.15s ease',
+                                        touchAction: 'manipulation', opacity: !wavespeedApiKey ? 0.5 : 1,
+                                    }}
+                                    onMouseEnter={(e) => { if (!isGeneratingVideo && wavespeedApiKey) { (e.currentTarget as HTMLElement).style.background = 'rgba(16,185,129,0.15)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(16,185,129,0.4)'; (e.currentTarget as HTMLElement).style.color = '#34d399'; } }}
+                                    onMouseLeave={(e) => { if (!isGeneratingVideo && wavespeedApiKey) { (e.currentTarget as HTMLElement).style.background = 'rgba(16,185,129,0.07)'; (e.currentTarget as HTMLElement).style.borderColor = 'rgba(16,185,129,0.25)'; (e.currentTarget as HTMLElement).style.color = '#10b981'; } }}
+                                >
+                                    {isGeneratingVideo ? (
+                                        <><div style={{ width: 9, height: 9, border: '1.5px solid rgba(16,185,129,0.25)', borderTopColor: '#10b981', borderRadius: '50%', animation: 'spin 0.7s linear infinite', flexShrink: 0 }} /><span>Generating…</span></>
+                                    ) : (
+                                        <><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Gen Video</span></>
+                                    )}
+                                </button>
+                            </>
                         )}
 
-                        {/* Generate Image — Nano Banana 2 */}
-                        <button
-                            onClick={handleGenerateImage}
+                        {/* Edit: mode toggle (edit vs text-to-image) + aspect ratio + Generate Image */}
+                        {node.promptType === 'edit' && (
+                            <>
+                                {wavespeedApiKey && (
+                                    <>
+                                        {/* Edit/T2I mode toggle */}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 1, background: 'rgba(255,255,255,0.03)', borderRadius: 5, padding: '1px' }} onClick={e => e.stopPropagation()}>
+                                            {(['edit', 'txt2img'] as const).map(mode => (
+                                                <button key={mode}
+                                                    onClick={(e) => { e.stopPropagation(); setEditGenMode(mode); }}
+                                                    disabled={isGeneratingImage}
+                                                    style={{
+                                                        padding: '2px 6px', borderRadius: 4, border: 'none',
+                                                        background: editGenMode === mode ? 'rgba(168,85,247,0.18)' : 'transparent',
+                                                        color: editGenMode === mode ? '#c084fc' : 'rgba(255,255,255,0.3)',
+                                                        fontSize: 8, fontFamily: "'JetBrains Mono', monospace",
+                                                        cursor: isGeneratingImage ? 'wait' : 'pointer', transition: 'all 0.12s ease',
+                                                    }}
+                                                >{mode === 'edit' ? 'img+txt' : 'txt only'}</button>
+                                            ))}
+                                        </div>
+
+                                        {/* Aspect ratio */}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 2 }} onClick={e => e.stopPropagation()}>
+                                            {(['1:1', '16:9', '9:16', '4:3', '3:4'] as const).map(ratio => (
+                                                <button key={ratio}
+                                                    onClick={(e) => { e.stopPropagation(); setGenAspectRatio(ratio); }}
+                                                    disabled={isGeneratingImage}
+                                                    style={{
+                                                        padding: '3px 5px', borderRadius: 4,
+                                                        border: genAspectRatio === ratio ? '1px solid rgba(168,85,247,0.5)' : '1px solid rgba(255,255,255,0.06)',
+                                                        background: genAspectRatio === ratio ? 'rgba(168,85,247,0.15)' : 'transparent',
+                                                        color: genAspectRatio === ratio ? '#c084fc' : 'rgba(255,255,255,0.3)',
+                                                        fontSize: 9, fontFamily: "'JetBrains Mono', monospace",
+                                                        cursor: isGeneratingImage ? 'wait' : 'pointer', transition: 'all 0.12s ease', lineHeight: 1,
+                                                    }}
+                                                >{ratio}</button>
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
+                            </>
+                        )}
+
+                        {/* Generate Image — Nano Banana 2 (edit mode only) */}
+                        {node.promptType === 'edit' && <button
+                            onClick={editGenMode === 'edit' ? handleGenerateImage : handleGenerateTextToImage}
                             disabled={isGeneratingImage}
-                            title={wavespeedApiKey ? 'Generate image with Nano Banana 2 (WaveSpeed AI)' : 'Add Pi Key in Settings to generate images'}
+                            title={wavespeedApiKey ? `Generate image with Nano Banana 2 ${editGenMode === 'txt2img' ? '(text-to-image)' : '(image+text edit)'}` : 'Add Pi Key in Settings to generate images'}
                             style={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -742,10 +910,10 @@ export function PromptNodeComponent({ node, zoomScale = 1 }: Props) {
                                         <circle cx="8.5" cy="8.5" r="1.5" />
                                         <polyline points="21 15 16 10 5 21" />
                                     </svg>
-                                    <span>Generate Image</span>
+                                    <span>{editGenMode === 'txt2img' ? 'Gen (txt→img)' : 'Generate Image'}</span>
                                 </>
                             )}
-                        </button>
+                        </button>}
 
                         <span style={{ flex: 1 }} />
 

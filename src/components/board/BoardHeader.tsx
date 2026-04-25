@@ -52,6 +52,8 @@ export function BoardHeader() {
   const setNoteDisplayMode = useUIStore((s) => s.setNoteDisplayMode);
   const isQuietMode = useUIStore((s) => s.isQuietMode);
   const toggleQuietMode = useUIStore((s) => s.toggleQuietMode);
+  const isCinemaGridOpen = useUIStore((s) => s.isCinemaGridOpen);
+  const toggleCinemaGrid = useUIStore((s) => s.toggleCinemaGrid);
 
   const project = projects.find((p) => p.id === currentProjectId);
   const [isEditing, setIsEditing] = useState(false);
@@ -572,6 +574,54 @@ export function BoardHeader() {
         </svg>
         <span>Doc</span>
       </button>
+
+      {/* Cinema Grid view button */}
+      {images.length > 0 && (
+        <button
+          onClick={toggleCinemaGrid}
+          title="Cinema Grid view — see all assets in a film studio grid (G)"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: IS_TOUCH ? '8px 10px' : '4px 10px',
+            borderRadius: '8px',
+            fontSize: '11px',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 500,
+            background: isCinemaGridOpen ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.04)',
+            border: `1px solid ${isCinemaGridOpen ? 'rgba(249,115,22,0.35)' : 'rgba(255,255,255,0.08)'}`,
+            color: isCinemaGridOpen ? '#f97316' : '#888',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            backdropFilter: 'blur(8px)',
+            touchAction: 'manipulation',
+            flexShrink: 0,
+          }}
+          onMouseEnter={e => {
+            (e.currentTarget as HTMLElement).style.background = 'rgba(249,115,22,0.10)';
+            (e.currentTarget as HTMLElement).style.borderColor = 'rgba(249,115,22,0.3)';
+            (e.currentTarget as HTMLElement).style.color = '#f97316';
+          }}
+          onMouseLeave={e => {
+            (e.currentTarget as HTMLElement).style.background = isCinemaGridOpen ? 'rgba(249,115,22,0.15)' : 'rgba(255,255,255,0.04)';
+            (e.currentTarget as HTMLElement).style.borderColor = isCinemaGridOpen ? 'rgba(249,115,22,0.35)' : 'rgba(255,255,255,0.08)';
+            (e.currentTarget as HTMLElement).style.color = isCinemaGridOpen ? '#f97316' : '#888';
+          }}
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+            <line x1="7" y1="2" x2="7" y2="22"/>
+            <line x1="17" y1="2" x2="17" y2="22"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <line x1="2" y1="7" x2="7" y2="7"/>
+            <line x1="2" y1="17" x2="7" y2="17"/>
+            <line x1="17" y1="17" x2="22" y2="17"/>
+            <line x1="17" y1="7" x2="22" y2="7"/>
+          </svg>
+          <span>Grid</span>
+        </button>
+      )}
 
       {/* Mode Toggle */}
       <div style={{

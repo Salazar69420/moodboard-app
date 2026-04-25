@@ -122,6 +122,14 @@ export function useKeyboardShortcuts() {
           return;
         }
 
+        // G — Toggle Cinema Grid view
+        if (e.key === 'g' || e.key === 'G') {
+          const { isCinemaGridOpen, toggleCinemaGrid } = useUIStore.getState();
+          toggleCinemaGrid();
+          showToast(isCinemaGridOpen ? 'Cinema Grid closed' : 'Cinema Grid opened');
+          return;
+        }
+
         // [ / ] — Navigate between images (F7)
         if (e.key === '[' || e.key === ']') {
           if (images.length === 0) return;

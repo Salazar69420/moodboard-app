@@ -641,6 +641,79 @@ export function CategoryNoteNode({ note, zoomScale = 1, autoFocus }: Props) {
                                 </div>
                             )}
 
+                            {/* ── Cinematic Camera Presets (camera category only) ── */}
+                            {category.id === 'camera' && (
+                                <div style={{ padding: '0 11px 6px' }} onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
+                                    <div style={{
+                                        fontSize: 9, fontFamily: "'JetBrains Mono', monospace",
+                                        color: 'rgba(255,255,255,0.3)', letterSpacing: '0.08em',
+                                        textTransform: 'uppercase', marginBottom: 5,
+                                    }}>
+                                        Quick Moves
+                                    </div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                        {[
+                                            { label: 'Dolly in', value: 'Slow cinematic dolly in, shallow DOF' },
+                                            { label: 'Track L→R', value: 'Steady tracking shot, left to right' },
+                                            { label: 'Crane down', value: 'Overhead crane descend to eye level' },
+                                            { label: 'Handheld', value: 'Handheld, slight natural shake' },
+                                            { label: 'Pan R→L', value: 'Slow panoramic pan, right to left' },
+                                            { label: 'Push in', value: 'Slow push in, subject centred' },
+                                            { label: 'Pull back', value: 'Dramatic pull back reveal' },
+                                            { label: '360° orbit', value: '360-degree orbit around subject' },
+                                            { label: 'Low angle', value: 'Low angle upward tilt, worm\'s eye' },
+                                            { label: 'Rack focus', value: 'Rack focus, foreground to background' },
+                                            { label: 'Dutch tilt', value: 'Dutch tilt, 15° clockwise' },
+                                            { label: 'Static', value: 'Static locked-off shot, tripod' },
+                                        ].map(({ label, value }) => {
+                                            const active = localText.includes(value);
+                                            return (
+                                                <button
+                                                    key={label}
+                                                    onPointerDown={e => e.stopPropagation()}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        let newText: string;
+                                                        if (active) {
+                                                            newText = localText.replace(value, '').replace(/,\s*$/, '').replace(/^\s*,\s*/, '').trim();
+                                                        } else {
+                                                            newText = localText ? `${localText.trimEnd()}, ${value}` : value;
+                                                        }
+                                                        setLocalText(newText);
+                                                        updateCategoryNote(note.id, { text: newText });
+                                                    }}
+                                                    style={{
+                                                        padding: '3px 8px', borderRadius: 5,
+                                                        border: `1px solid ${active ? category.color : `${category.color}22`}`,
+                                                        background: active ? `${category.color}18` : 'rgba(255,255,255,0.03)',
+                                                        color: active ? category.color : 'rgba(255,255,255,0.35)',
+                                                        fontSize: 9, fontFamily: "'JetBrains Mono', monospace",
+                                                        cursor: 'pointer', transition: 'all 0.12s ease',
+                                                        touchAction: 'manipulation',
+                                                    }}
+                                                    onMouseEnter={e => {
+                                                        if (!active) {
+                                                            (e.currentTarget as HTMLElement).style.background = `${category.color}10`;
+                                                            (e.currentTarget as HTMLElement).style.borderColor = `${category.color}40`;
+                                                            (e.currentTarget as HTMLElement).style.color = category.color;
+                                                        }
+                                                    }}
+                                                    onMouseLeave={e => {
+                                                        if (!active) {
+                                                            (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.03)';
+                                                            (e.currentTarget as HTMLElement).style.borderColor = `${category.color}22`;
+                                                            (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,0.35)';
+                                                        }
+                                                    }}
+                                                >
+                                                    {label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
                             {/* ── Textarea (consistent with EditNoteNode — simple direct textarea) ── */}
                             <div style={{ position: 'relative' }}>
                                 <textarea
