@@ -8,6 +8,8 @@ import { useSettingsStore } from '../../stores/useSettingsStore';
 import { SHOT_CATEGORIES, EDIT_CATEGORIES } from '../../types';
 import { generatePrompt } from '../../utils/prompt-generator';
 import { generateEditPrompt } from '../../utils/edit-prompt-generator';
+import { VideoGenerationPanel } from './VideoGenerationPanel';
+import { CinematicCameraPanel } from './CinematicCameraPanel';
 
 interface FloatingToolbarProps {
     image: BoardImage;
@@ -32,6 +34,10 @@ export function FloatingToolbar({ image, displayW, displayH }: FloatingToolbarPr
     const [showVariationsPopover, setShowVariationsPopover] = useState(false);
     const [critiqueInput, setCritiqueInput] = useState('');
     const [isBatchRunning, setIsBatchRunning] = useState(false);
+    const [showVideoPanel, setShowVideoPanel] = useState(false);
+    const [showCameraPanel, setShowCameraPanel] = useState(false);
+
+    const wavespeedApiKey = useSettingsStore((s) => s.wavespeedApiKey);
 
     const apiKey = useSettingsStore((s) => s.apiKey);
     const model = useSettingsStore((s) => s.model);
@@ -312,7 +318,58 @@ export function FloatingToolbar({ image, displayW, displayH }: FloatingToolbarPr
                     }
                     label="Duplicate"
                 />
+
+                <div style={{ width: 1, height: 16, background: 'rgba(255,255,255,0.08)', flexShrink: 0, margin: '0 2px' }} />
+
+                {/* Camera Presets */}
+                <ToolbarBtn
+                    onClick={() => { setShowCameraPanel(v => !v); setShowVideoPanel(false); }}
+                    title="Cinematic camera movement presets (Cinema Studio)"
+                    icon={<span style={{ fontSize: 11 }}>🎥</span>}
+                    label="Cinema"
+                    active={showCameraPanel}
+                />
+
+                {/* Generate Video */}
+                <ToolbarBtn
+                    onClick={() => { setShowVideoPanel(v => !v); setShowCameraPanel(false); }}
+                    title={wavespeedApiKey ? 'Generate video from this image (Seedance 2.0)' : 'Add Pi Key in Settings to generate videos'}
+                    icon={
+                        image.isGeneratingVideo ? (
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                                style={{ animation: 'spin 0.8s linear infinite' }}>
+                                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                            </svg>
+                        ) : (
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M5 3l14 9-14 9V3z" />
+                            </svg>
+                        )
+                    }
+                    label={image.isGeneratingVideo ? 'Generating…' : image.generatedVideoUrl ? 'Re-Gen Video' : 'Gen Video'}
+                    active={showVideoPanel || !!image.isGeneratingVideo}
+                />
             </div>
+
+            {/* Video generation panel */}
+            {showVideoPanel && (
+                <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, zIndex: 70 }}>
+                    <VideoGenerationPanel
+                        image={image}
+                        onClose={() => setShowVideoPanel(false)}
+                    />
+                </div>
+            )}
+
+            {/* Cinematic camera panel */}
+            {showCameraPanel && (
+                <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, zIndex: 70 }}>
+                    <CinematicCameraPanel
+                        image={image}
+                        onClose={() => setShowCameraPanel(false)}
+                    />
+                </div>
+            )}
 
             {/* Expandable category picker panel */}
             {showPicker && (

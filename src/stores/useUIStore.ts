@@ -73,6 +73,16 @@ interface UIStore {
   batchProgress: { current: number; total: number } | null;
   setBatchProgress: (p: { current: number; total: number } | null) => void;
 
+  // Text-to-image panel
+  isTextToImageOpen: boolean;
+  setTextToImageOpen: (open: boolean) => void;
+  toggleTextToImage: () => void;
+
+  // Cinema grid view
+  isCinemaGridOpen: boolean;
+  setCinemaGridOpen: (open: boolean) => void;
+  toggleCinemaGrid: () => void;
+
   selectImage: (id: string, multi?: boolean) => void;
   selectAllImages: (ids: string[]) => void;
   clearSelection: () => void;
@@ -159,6 +169,16 @@ export const useUIStore = create<UIStore>((set, get) => ({
   // Batch progress
   batchProgress: null,
   setBatchProgress: (p) => set({ batchProgress: p }),
+
+  // Text-to-image panel
+  isTextToImageOpen: false,
+  setTextToImageOpen: (open) => set({ isTextToImageOpen: open }),
+  toggleTextToImage: () => set((s) => ({ isTextToImageOpen: !s.isTextToImageOpen })),
+
+  // Cinema grid view
+  isCinemaGridOpen: false,
+  setCinemaGridOpen: (open) => set({ isCinemaGridOpen: open }),
+  toggleCinemaGrid: () => set((s) => ({ isCinemaGridOpen: !s.isCinemaGridOpen })),
 
   setActiveTool: (tool) => set({ activeTool: tool }),
 

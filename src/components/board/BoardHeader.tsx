@@ -52,6 +52,11 @@ export function BoardHeader() {
   const setNoteDisplayMode = useUIStore((s) => s.setNoteDisplayMode);
   const isQuietMode = useUIStore((s) => s.isQuietMode);
   const toggleQuietMode = useUIStore((s) => s.toggleQuietMode);
+  const toggleTextToImage = useUIStore((s) => s.toggleTextToImage);
+  const isTextToImageOpen = useUIStore((s) => s.isTextToImageOpen);
+  const toggleCinemaGrid = useUIStore((s) => s.toggleCinemaGrid);
+  const isCinemaGridOpen = useUIStore((s) => s.isCinemaGridOpen);
+  const hasWavespeedKey = useSettingsStore((s) => !!s.wavespeedApiKey);
 
   const project = projects.find((p) => p.id === currentProjectId);
   const [isEditing, setIsEditing] = useState(false);
@@ -571,6 +576,92 @@ export function BoardHeader() {
           <polyline points="10 9 9 9 8 9"/>
         </svg>
         <span>Doc</span>
+      </button>
+
+      {/* Text to Image button */}
+      <button
+        onClick={toggleTextToImage}
+        title="Generate image from text prompt (Nano Banana 2)"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: IS_TOUCH ? '8px 10px' : '4px 10px',
+          borderRadius: '8px',
+          fontSize: '11px',
+          fontFamily: "'Inter', system-ui, sans-serif",
+          fontWeight: 500,
+          background: isTextToImageOpen
+            ? 'rgba(168,85,247,0.2)'
+            : hasWavespeedKey
+            ? 'rgba(168,85,247,0.08)'
+            : 'rgba(255,255,255,0.04)',
+          border: `1px solid ${isTextToImageOpen ? 'rgba(168,85,247,0.5)' : hasWavespeedKey ? 'rgba(168,85,247,0.25)' : 'rgba(255,255,255,0.08)'}`,
+          color: isTextToImageOpen ? '#c084fc' : hasWavespeedKey ? '#a855f7' : '#888',
+          cursor: 'pointer',
+          transition: 'all 0.15s ease',
+          backdropFilter: 'blur(8px)',
+          touchAction: 'manipulation',
+          flexShrink: 0,
+        }}
+        onMouseEnter={e => {
+          (e.currentTarget as HTMLElement).style.background = 'rgba(168,85,247,0.15)';
+          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(168,85,247,0.4)';
+          (e.currentTarget as HTMLElement).style.color = '#c084fc';
+        }}
+        onMouseLeave={e => {
+          (e.currentTarget as HTMLElement).style.background = isTextToImageOpen ? 'rgba(168,85,247,0.2)' : hasWavespeedKey ? 'rgba(168,85,247,0.08)' : 'rgba(255,255,255,0.04)';
+          (e.currentTarget as HTMLElement).style.borderColor = isTextToImageOpen ? 'rgba(168,85,247,0.5)' : hasWavespeedKey ? 'rgba(168,85,247,0.25)' : 'rgba(255,255,255,0.08)';
+          (e.currentTarget as HTMLElement).style.color = isTextToImageOpen ? '#c084fc' : hasWavespeedKey ? '#a855f7' : '#888';
+        }}
+      >
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="m21 15-5-5L5 21" />
+        </svg>
+        <span>T2I</span>
+      </button>
+
+      {/* Cinema Grid toggle */}
+      <button
+        onClick={toggleCinemaGrid}
+        title="Cinema Grid — filmstrip shot view"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 5,
+          padding: IS_TOUCH ? '8px 10px' : '4px 10px',
+          borderRadius: '8px',
+          fontSize: '11px',
+          fontFamily: "'Inter', system-ui, sans-serif",
+          fontWeight: 500,
+          background: isCinemaGridOpen ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.04)',
+          border: `1px solid ${isCinemaGridOpen ? 'rgba(249,115,22,0.45)' : 'rgba(255,255,255,0.08)'}`,
+          color: isCinemaGridOpen ? '#f97316' : '#888',
+          cursor: 'pointer',
+          transition: 'all 0.15s ease',
+          backdropFilter: 'blur(8px)',
+          touchAction: 'manipulation',
+          flexShrink: 0,
+        }}
+        onMouseEnter={e => {
+          (e.currentTarget as HTMLElement).style.background = 'rgba(249,115,22,0.12)';
+          (e.currentTarget as HTMLElement).style.borderColor = 'rgba(249,115,22,0.35)';
+          (e.currentTarget as HTMLElement).style.color = '#f97316';
+        }}
+        onMouseLeave={e => {
+          (e.currentTarget as HTMLElement).style.background = isCinemaGridOpen ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.04)';
+          (e.currentTarget as HTMLElement).style.borderColor = isCinemaGridOpen ? 'rgba(249,115,22,0.45)' : 'rgba(255,255,255,0.08)';
+          (e.currentTarget as HTMLElement).style.color = isCinemaGridOpen ? '#f97316' : '#888';
+        }}
+      >
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <rect x="2" y="6" width="4" height="12" rx="1" />
+          <rect x="10" y="4" width="4" height="16" rx="1" />
+          <rect x="18" y="6" width="4" height="12" rx="1" />
+        </svg>
+        <span>Grid</span>
       </button>
 
       {/* Mode Toggle */}
